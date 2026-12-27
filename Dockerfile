@@ -10,7 +10,10 @@ COPY pyproject.toml README.md ./
 COPY app ./app
 COPY data ./data
 
-RUN pip install --no-cache-dir --upgrade pip && \
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends chromium fonts-noto-core && \
+    rm -rf /var/lib/apt/lists/* && \
+    pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir . && \
     mkdir -p /app/data/raw /app/data/processed && \
     chmod -R 777 /app/data

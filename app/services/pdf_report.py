@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import datetime
 import html
+import io
 import os
 from pathlib import Path
 import shutil
@@ -819,20 +820,21 @@ def _render_pdf_fallback_pymupdf(
     report: PreVisitReport,
     report_id: str,
 ) -> bytes:
-    """Minimal fallback PDF renderer using PyMuPDF Story if no Chromium browser is available."""
+    """Minimal fallback PDF renderer using PyMuPDF Story + DocumentWriter if no Chromium browser is available."""
     simple_html = render_physician_report_html(intake, report, report_id=report_id)
-    doc = pymupdf.open()
+    buf = io.BytesIO()
+    writer = pymupdf.DocumentWriter(buf)
     story = pymupdf.Story(html=simple_html)
     mediabox = pymupdf.paper_rect("a4")
     where = mediabox + (36, 36, -36, -36)
     more = True
     while more:
-        page = doc.new_page(width=mediabox.width, height=mediabox.height)
+        dev = writer.begin_page(mediabox)
         more, _ = story.place(where)
-        story.draw(page, None)
-    pdf_bytes = doc.tobytes()
-    doc.close()
-    return pdf_bytes
+        story.draw(dev, None)
+        writer.end_page()
+    writer.close()
+    return buf.getvalue()
 
 
 async def generate_physician_report_pdf(
