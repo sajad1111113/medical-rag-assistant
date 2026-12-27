@@ -165,6 +165,51 @@ class ClinicalAIService:
             )
         return "\n\n".join(blocks)
 
+    async def _call_single_model_json(
+        self,
+        client: httpx.AsyncClient,
+        base_url: str,
+        headers: dict[str, str],
+        model_name: str,
+        messages: list[dict[str, str]],
+        max_tokens: int,
+    ) -> dict:
+        """Invoke a single OpenAI-compatible model and parse strict JSON."""
+        payload: dict = {
+            "model": model_name,
+            "messages": messages,
+            "response_format": {"type": "json_object"},
+            "temperature": 0.2,
+            "max_tokens": max(max_tokens, 4096),
+        }
+        resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=payload)
+        if resp.status_code == 400:
+            # Newer reasoning/GPT or Gemma models may require default temperature / no response_format
+            retry_payload = {
+                "model": model_name,
+                "messages": messages,
+                "max_completion_tokens": max(max_tokens, 4096),
+            }
+            resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=retry_payload)
+        resp.raise_for_status()
+        data = resp.json()
+        choice = data["choices"][0]
+        content = choice["message"].get("content")
+        parsed = _extract_json_object(content)
+        if not parsed and choice.get("finish_reason") == "length":
+            expanded_payload = {
+                **payload,
+                "max_tokens": max(max_tokens * 4, 8192),
+            }
+            resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=expanded_payload)
+            resp.raise_for_status()
+            data = resp.json()
+            content = data["choices"][0]["message"].get("content")
+            parsed = _extract_json_object(content)
+        if not parsed:
+            raise ValueError(f"Model {model_name} did not return valid JSON")
+        return parsed
+
     async def _call_openai_json(
         self,
         model_name: str,
@@ -172,53 +217,32 @@ class ClinicalAIService:
         user_prompt: str,
         max_tokens: int = 1600,
     ) -> dict:
-        """Call OpenAI Chat Completions API cleanly, handling parameter differences across GPT generations."""
+        """Call OpenAI-compatible Chat Completions API with automatic fallback across configured models."""
         settings = get_settings()
         base_url = settings.openai_base_url.rstrip("/")
         headers = {
             "Authorization": f"Bearer {settings.openai_api_key.strip()}",
             "Content-Type": "application/json",
         }
-        payload: dict = {
-            "model": model_name,
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-            "response_format": {"type": "json_object"},
-            "temperature": 0.2,
-            "max_tokens": max(max_tokens, 4096),
-        }
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ]
+        fallbacks = [m.strip() for m in settings.fallback_models.split(",") if m.strip()]
+        candidates = list(dict.fromkeys([model_name, *fallbacks]))
 
+        last_exc: Exception | None = None
         async with httpx.AsyncClient(timeout=120.0) as client:
-            resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=payload)
-            if resp.status_code == 400:
-                # Newer reasoning/GPT models may require max_completion_tokens and default temperature
-                retry_payload = {
-                    "model": model_name,
-                    "messages": payload["messages"],
-                    "max_completion_tokens": max_tokens,
-                }
-                resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=retry_payload)
-            resp.raise_for_status()
-            data = resp.json()
-            choice = data["choices"][0]
-            content = choice["message"].get("content")
-            parsed = _extract_json_object(content)
-            if not parsed and choice.get("finish_reason") == "length":
-                # Reasoning models may exhaust max_tokens on thinking before emitting JSON content
-                expanded_payload = {
-                    **payload,
-                    "max_tokens": max(max_tokens * 4, 8192),
-                }
-                resp = await client.post(f"{base_url}/chat/completions", headers=headers, json=expanded_payload)
-                resp.raise_for_status()
-                data = resp.json()
-                content = data["choices"][0]["message"].get("content")
-                parsed = _extract_json_object(content)
-            if not parsed:
-                raise ValueError(f"Model {model_name} did not return valid JSON")
-            return parsed
+            for candidate in candidates:
+                try:
+                    return await self._call_single_model_json(
+                        client, base_url, headers, candidate, messages, max_tokens
+                    )
+                except Exception as exc:
+                    last_exc = exc
+                    logger.warning("Model %s failed (%s); trying next fallback if available.", candidate, exc)
+        assert last_exc is not None
+        raise last_exc
 
     def _build_clinical_query(self, intake: PatientIntake) -> str:
         """Combine chief complaint, HPI, and 3D avatar anatomical terms."""

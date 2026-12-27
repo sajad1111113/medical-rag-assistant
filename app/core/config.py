@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     model_1_name: str = "gpt-4o-mini"
     model_2_name: str = "gpt-4o"
     model_3_name: str = "gpt-4o-mini"
+    fallback_models: str = ""
     embedding_model: str = "text-embedding-3-small"
 
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/medical_rag"

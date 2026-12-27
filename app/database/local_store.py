@@ -3,11 +3,12 @@
 import json
 from pathlib import Path
 
-from app.models.source import KnowledgeChunk, MedicalSource
+from app.models.source import KnowledgeChunk, MedicalSource, MedicalSourceCreate, SourceSectionInput
 from app.services.governance import SourceGovernanceService
 from app.services.ingestion import IngestionService
 
 DEFAULT_PROCESSED_DIR = Path("data/processed")
+DEFAULT_SAMPLE_SOURCES = Path("data/sample_sources.json")
 
 
 def save_knowledge_base(
@@ -66,3 +67,22 @@ def load_knowledge_base(
                     loaded_chunks += 1
 
     return loaded_sources, loaded_chunks
+
+
+def seed_sample_sources_if_empty(
+    governance: SourceGovernanceService,
+    ingestion: IngestionService,
+    sample_path: Path = DEFAULT_SAMPLE_SOURCES,
+) -> int:
+    """Seed baseline sample sources when no persisted knowledge base is present."""
+    if governance.list_sources() or not sample_path.exists():
+        return 0
+    items = json.loads(sample_path.read_text(encoding="utf-8"))
+    seeded = 0
+    for entry in items:
+        src = MedicalSourceCreate(**entry["source"])
+        governance.register_source(src)
+        sections = [SourceSectionInput(**sec) for sec in entry["sections"]]
+        ingestion.ingest_sections(src.source_id, sections)
+        seeded += 1
+    return seeded

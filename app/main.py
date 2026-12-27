@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import governance_service, ingestion_service, retrieval_service, router
 from app.core.config import get_settings
-from app.database.local_store import load_knowledge_base
+from app.database.local_store import load_knowledge_base, seed_sample_sources_if_empty
 
 settings = get_settings()
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -19,6 +19,7 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 async def lifespan(_: FastAPI):
     if not os.getenv("PYTEST_CURRENT_TEST"):
         load_knowledge_base(governance_service, ingestion_service)
+        seed_sample_sources_if_empty(governance_service, ingestion_service)
         retrieval_service._sync_vectors()
     yield
 
