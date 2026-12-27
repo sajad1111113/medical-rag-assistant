@@ -1,6 +1,9 @@
 """REST API endpoints for source governance, PDF documents, ingestion, RAG, and clinical AI."""
 
-from fastapi import APIRouter, File, Form, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, File, Form, Header, HTTPException, Response, UploadFile, status
+from pydantic import BaseModel
+
+from app.core.config import get_settings
 
 from app.ingestion.document_manager import (
     DocumentManager,
@@ -229,8 +232,53 @@ def rag_query(query: RetrievalQuery) -> dict:
 
 @router.post("/clinical/pre-visit-report", response_model=PreVisitReport)
 async def create_pre_visit_report(intake: PatientIntake) -> PreVisitReport:
-    """Generate a 3-model clinical pre-visit report grounded in RAG evidence."""
+    """Generate a multi-agent clinical pre-visit report grounded in RAG evidence."""
     return await clinical_ai_service.generate_pre_visit_report(intake)
+
+
+class MedGemmaEndpointUpdate(BaseModel):
+    """Payload to register or clear a live MedGemma 2 Colab/Ollama tunnel URL."""
+
+    base_url: str = ""
+    model_name: str = "medgemma2:e4b"
+
+
+@router.post("/clinical/medgemma-endpoint")
+def register_medgemma_endpoint(
+    payload: MedGemmaEndpointUpdate,
+    x_admin_token: str = Header(default=""),
+) -> dict[str, str | bool]:
+    """Dynamically register a running MedGemma 2 OpenAI-compatible endpoint (e.g. from Colab)."""
+    expected = get_settings().medgemma_admin_token.strip()
+    if not expected or x_admin_token.strip() != expected:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid or unconfigured MEDGEMMA_ADMIN_TOKEN.",
+        )
+    clinical_ai_service.set_medgemma_endpoint(payload.base_url, payload.model_name)
+    base, _, model = clinical_ai_service.get_medgemma_config()
+    return {
+        "medgemma_active": bool(base),
+        "base_url": base,
+        "model_name": model,
+    }
+
+
+@router.get("/clinical/agents-status")
+def get_agents_status() -> dict[str, object]:
+    """Return configured clinical AI agents and whether MedGemma 2 is currently attached."""
+    s = get_settings()
+    med_base, _, med_model = clinical_ai_service.get_medgemma_config()
+    return {
+        "ai_provider_mode": s.ai_provider_mode,
+        "extractor": s.model_1_name,
+        "specialist_a": s.model_2_name,
+        "specialist_b": s.model_3_name,
+        "specialist_b_provider": s.model_3_base_url or s.openai_base_url,
+        "auditor": s.model_4_name or s.model_3_name,
+        "medgemma_active": bool(med_base),
+        "medgemma_model": med_model if med_base else None,
+    }
 
 
 @router.post("/clinical/pre-visit-report/pdf")

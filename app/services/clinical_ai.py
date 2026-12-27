@@ -124,6 +124,21 @@ class ClinicalAIService:
     def __init__(self, retrieval: HybridRetrievalService) -> None:
         self._retrieval = retrieval
         self._settings = get_settings()
+        self._dynamic_medgemma_url: str = ""
+        self._dynamic_medgemma_model: str = ""
+
+    def set_medgemma_endpoint(self, base_url: str, model_name: str = "medgemma2:e4b") -> None:
+        """Dynamically register or clear a live MedGemma 2 OpenAI-compatible tunnel URL."""
+        self._dynamic_medgemma_url = base_url.strip().rstrip("/")
+        self._dynamic_medgemma_model = model_name.strip() or "medgemma2:e4b"
+
+    def get_medgemma_config(self) -> tuple[str, str, str]:
+        """Return (base_url, api_key, model_name) for MedGemma 2 if configured."""
+        settings = get_settings()
+        base = self._dynamic_medgemma_url or settings.medgemma_base_url.strip().rstrip("/")
+        model = self._dynamic_medgemma_model or settings.medgemma_model_name.strip() or "medgemma2:e4b"
+        key = settings.medgemma_api_key.strip() or "ollama"
+        return base, key, model
 
     def _use_cloud(self) -> bool:
         settings = get_settings()
@@ -216,31 +231,48 @@ class ClinicalAIService:
         system_prompt: str,
         user_prompt: str,
         max_tokens: int = 1600,
+        base_url_override: str | None = None,
+        api_key_override: str | None = None,
+        allow_default_fallbacks: bool = True,
     ) -> dict:
-        """Call OpenAI-compatible Chat Completions API with automatic fallback across configured models."""
+        """Call OpenAI-compatible Chat Completions API with optional per-agent provider and fallback."""
         settings = get_settings()
-        base_url = settings.openai_base_url.rstrip("/")
-        headers = {
+        default_base_url = settings.openai_base_url.rstrip("/")
+        default_headers = {
             "Authorization": f"Bearer {settings.openai_api_key.strip()}",
+            "Content-Type": "application/json",
+        }
+        primary_base_url = (base_url_override or "").strip().rstrip("/") or default_base_url
+        primary_key = (api_key_override or "").strip() or settings.openai_api_key.strip()
+        primary_headers = {
+            "Authorization": f"Bearer {primary_key}",
             "Content-Type": "application/json",
         }
         messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ]
-        fallbacks = [m.strip() for m in settings.fallback_models.split(",") if m.strip()]
-        candidates = list(dict.fromkeys([model_name, *fallbacks]))
+
+        attempts: list[tuple[str, dict[str, str], str]] = [
+            (primary_base_url, primary_headers, model_name)
+        ]
+        if allow_default_fallbacks:
+            fallbacks = [m.strip() for m in settings.fallback_models.split(",") if m.strip()]
+            for fb in dict.fromkeys(fallbacks):
+                if primary_base_url == default_base_url and fb == model_name:
+                    continue
+                attempts.append((default_base_url, default_headers, fb))
 
         last_exc: Exception | None = None
         async with httpx.AsyncClient(timeout=120.0) as client:
-            for candidate in candidates:
+            for url, hdrs, candidate in attempts:
                 try:
                     return await self._call_single_model_json(
-                        client, base_url, headers, candidate, messages, max_tokens
+                        client, url, hdrs, candidate, messages, max_tokens
                     )
                 except Exception as exc:
                     last_exc = exc
-                    logger.warning("Model %s failed (%s); trying next fallback if available.", candidate, exc)
+                    logger.warning("Model %s (%s) failed (%s); trying next fallback if available.", candidate, url, exc)
         assert last_exc is not None
         raise last_exc
 
@@ -382,7 +414,12 @@ class ClinicalAIService:
             f"RETRIEVED RAG EVIDENCE:\n{self._format_evidence_context(evidence)}"
         )
         raw = await self._call_openai_json(
-            settings.model_3_name, system_prompt, user_prompt, max_tokens=1600
+            settings.model_3_name,
+            system_prompt,
+            user_prompt,
+            max_tokens=1600,
+            base_url_override=settings.model_3_base_url or None,
+            api_key_override=settings.model_3_api_key or None,
         )
         cited = [cid for cid in raw.get("cited_chunk_ids", []) if cid in valid_ids]
         if not cited and evidence:
@@ -399,12 +436,62 @@ class ClinicalAIService:
             summary=str(raw.get("summary") or "ارزیابی مستقل دوم مبتنی بر شواهد RAG انجام شد."),
         )
 
+    async def _cloud_medgemma_specialist(
+        self,
+        intake: PatientIntake,
+        evidence: list[EvidenceCitation],
+    ) -> ModelClinicalOpinion | None:
+        """Optional Specialist C (Cloud/Colab): MedGemma 2 medical specialist when tunnel is live."""
+        base_url, api_key, model_name = self.get_medgemma_config()
+        if not base_url:
+            return None
+        valid_ids = {e.chunk_id for e in evidence}
+        system_prompt = (
+            "You are MedGemma 2 Medical Specialist reviewing the patient and retrieved RAG evidence.\n"
+            "Provide focused medical differential diagnoses, urgent red flags, and key diagnostic steps grounded ONLY in the evidence.\n"
+            "Return STRICT JSON with keys:\n"
+            '- "differential_diagnoses": list of 3-5 prioritized differentials in Persian (+ English term).\n'
+            '- "recommended_questions": list of 2-3 clinical questions in Persian.\n'
+            '- "recommended_workup": list of 2-4 essential diagnostic tests in Persian.\n'
+            '- "red_flags": list of urgent red flags in Persian.\n'
+            '- "cited_chunk_ids": list of exact chunk_id strings from the provided evidence.\n'
+            '- "summary": concise Persian medical synthesis citing retrieved evidence.'
+        )
+        user_prompt = (
+            f"PATIENT CASE:\n{self._format_patient_context(intake)}\n\n"
+            f"RETRIEVED RAG EVIDENCE:\n{self._format_evidence_context(evidence)}"
+        )
+        raw = await self._call_openai_json(
+            model_name,
+            system_prompt,
+            user_prompt,
+            max_tokens=1600,
+            base_url_override=base_url,
+            api_key_override=api_key,
+            allow_default_fallbacks=False,
+        )
+        cited = [cid for cid in raw.get("cited_chunk_ids", []) if cid in valid_ids]
+        if not cited and evidence:
+            cited = [e.chunk_id for e in evidence[:3]]
+
+        return ModelClinicalOpinion(
+            model_name=model_name,
+            role="MedGemma 2 Medical Specialist",
+            differential_diagnoses=_coerce_str_list(raw.get("differential_diagnoses")) or ["نیازمند بررسی بیشتر بالینی"],
+            recommended_questions=_coerce_str_list(raw.get("recommended_questions")),
+            recommended_workup=_coerce_str_list(raw.get("recommended_workup")),
+            red_flags=_coerce_str_list(raw.get("red_flags")),
+            cited_chunk_ids=cited,
+            summary=str(raw.get("summary") or "تحلیل تخصصی MedGemma 2 مبتنی بر شواهد RAG انجام شد."),
+        )
+
     async def _cloud_quality_reviewer(
         self,
         intake: PatientIntake,
         evidence: list[EvidenceCitation],
         assistant_opinion: ModelClinicalOpinion,
         second_opinion: ModelClinicalOpinion | None = None,
+        medgemma_opinion: ModelClinicalOpinion | None = None,
         draft_medications: list[str] | None = None,
         draft_conclusion: str = "",
     ) -> tuple[ModelClinicalOpinion, list[str], str, list[str]]:
@@ -437,10 +524,16 @@ class ClinicalAIService:
             if second_opinion is not None
             else ""
         )
+        medgemma_block = (
+            f"SPECIALIST C (MEDGEMMA 2):\n{medgemma_opinion.model_dump_json(indent=2)}\n\n"
+            if medgemma_opinion is not None
+            else ""
+        )
         user_prompt = (
             f"PATIENT CASE:\n{self._format_patient_context(intake)}\n\n"
             f"SPECIALIST A (EVIDENCE ASSISTANT):\n{assistant_opinion.model_dump_json(indent=2)}\n\n"
             f"{second_block}"
+            f"{medgemma_block}"
             f"STAGE 2 CANDIDATE MEDICATIONS:\n{json.dumps(draft_medications or [], ensure_ascii=False)}\n\n"
             f"STAGE 2 CONCLUSION:\n{draft_conclusion}\n\n"
             f"RETRIEVED RAG EVIDENCE:\n{self._format_evidence_context(evidence)}"
@@ -623,9 +716,10 @@ class ClinicalAIService:
                     cited_chunk_ids=[e.chunk_id for e in evidence[:3]],
                     summary=str(extracted.get("summary_fa") or "اطلاعات بالینی استخراج و به کوئری دوزبانه ترجمه شد."),
                 )
-                primary_res, second_res = await asyncio.gather(
+                primary_res, second_res, medgemma_res = await asyncio.gather(
                     self._cloud_evidence_assistant(intake, evidence),
                     self._cloud_second_opinion(intake, evidence),
+                    self._cloud_medgemma_specialist(intake, evidence),
                     return_exceptions=True,
                 )
                 if isinstance(primary_res, Exception):
@@ -640,9 +734,15 @@ class ClinicalAIService:
                 else:
                     second_op = second_res
 
+                medgemma_op: ModelClinicalOpinion | None = None
+                if isinstance(medgemma_res, Exception):
+                    logger.warning("MedGemma 2 tunnel specialist unavailable (%s); continuing without MedGemma 2.", medgemma_res)
+                elif medgemma_res is not None:
+                    medgemma_op = medgemma_res
+
                 try:
                     reviewer_op, reviewed_meds, reviewed_conc, cloud_conflicts = await self._cloud_quality_reviewer(
-                        intake, evidence, assistant_op, second_op, draft_meds, draft_conc
+                        intake, evidence, assistant_op, second_op, medgemma_op, draft_meds, draft_conc
                     )
                 except Exception as rev_exc:
                     logger.warning("Cloud conflict auditor failed (%s); keeping specialist opinions and using local reviewer fallback.", rev_exc)
@@ -653,7 +753,10 @@ class ClinicalAIService:
                         evidence,
                     )
                     reviewed_meds, reviewed_conc = [], ""
-                opinions = [extractor_op, assistant_op, second_op, reviewer_op]
+                opinions = [extractor_op, assistant_op, second_op]
+                if medgemma_op is not None:
+                    opinions.append(medgemma_op)
+                opinions.append(reviewer_op)
                 cloud_meds = reviewed_meds or draft_meds
                 cloud_conclusion = reviewed_conc or draft_conc
             except Exception as exc:
