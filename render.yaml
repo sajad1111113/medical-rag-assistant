@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: medical-rag-assistant
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEBUG
+        value: "false"
+      - key: STORAGE_BACKEND
+        value: memory
+      - key: AI_PROVIDER_MODE
+        value: cloud
+      - key: EMBEDDING_PROVIDER_MODE
+        value: local
+      - key: OPENAI_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MODEL_1_NAME
+        value: baidu/ernie-5.5-flash-preview:free
+      - key: MODEL_2_NAME
+        value: baidu/ernie-5.5-flash-preview:free
+      - key: MODEL_3_NAME
+        value: baidu/ernie-5.5-flash-preview:free

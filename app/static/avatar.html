@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>آواتار سه‌بعدی آناتومیک دقیق و دستیار بالینی RAG</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/static/three/three.module.min.js",
+        "three/addons/": "/static/three/"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #080e1a;
+      --panel: #0f172a;
+      --panel-2: #16223b;
+      --border: #1e3154;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Tahoma, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+    @media (max-width: 1024px) {
+      body { grid-template-columns: 1fr; height: auto; overflow: auto; }
+    }
+    .viewer-pane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 42%, #152544 0%, #080e1a 78%);
+      min-height: 0;
+    }
+    .viewer-header {
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.94);
+    }
+    .viewer-header h1 { font-size: 14px; margin: 0; color: var(--accent); }
+    .sub-toolbar {
+      padding: 7px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(11, 18, 32, 0.85);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .toolbar-label { font-size: 11px; color: var(--muted); margin-left: 4px; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #172440;
+      color: var(--text);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #1e3157; }
+    button.active {
+      background: #0369a1;
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: bold;
+    }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #0369a1);
+      border-color: #38bdf8;
+      font-weight: bold;
+      width: 100%;
+      padding: 10px;
+      font-size: 13px;
+    }
+    button.pdf-btn {
+      background: linear-gradient(135deg, #0d9488, #0f766e);
+      border-color: #2dd4bf;
+      color: #ffffff;
+      font-weight: bold;
+      padding: 9px 12px;
+      font-size: 12px;
+    }
+    button.pdf-btn:hover {
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      border-color: #5eead4;
+    }
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    #canvas-wrap {
+      flex: 1;
+      min-height: 460px;
+      position: relative;
+      overflow: hidden;
+    }
+    #loading-badge {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.94);
+      border: 1px solid var(--accent);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      z-index: 5;
+    }
+    #tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: rgba(8, 14, 26, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--accent);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      display: none;
+      z-index: 12;
+      max-width: 270px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .tooltip-region { color: var(--accent); font-weight: bold; font-size: 13px; }
+    .tooltip-en { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .tooltip-hint { color: #cbd5e1; font-size: 10px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 4px; }
+    .hud-badge {
+      position: absolute;
+      bottom: 12px; right: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .side-pane {
+      padding: 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+    }
+    .card h2 {
+      font-size: 13px;
+      margin: 0 0 9px 0;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .count-pill {
+      background: var(--accent-soft);
+      border: 1px solid rgba(56,189,248,0.35);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%;
+      background: #080e1a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 7px 9px;
+      margin-bottom: 8px;
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .dir-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+    .dir-list {
+      max-height: 165px;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      padding-left: 2px;
+    }
+    @media (max-width: 1280px) { .dir-list { grid-template-columns: 1fr; } }
+    .dir-item {
+      text-align: right;
+      background: #0b1324;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .dir-item:hover { border-color: var(--accent); background: #14223d; }
+    .dir-item.selected { border-color: #ef4444; background: rgba(239, 68, 68, 0.13); }
+    .dir-item-fa { font-size: 11px; font-weight: bold; color: var(--text); display: block; }
+    .dir-item-en { font-size: 10px; color: var(--muted); display: block; }
+    .selected-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-2);
+      border: 1px solid #2b3f6b;
+      padding: 7px 10px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      font-size: 12px;
+    }
+    .severity-dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-left: 6px;
+    }
+    .evidence-item {
+      background: #0b1324;
+      border-right: 3px solid var(--accent);
+      padding: 9px;
+      border-radius: 6px;
+      margin-bottom: 7px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+    .disclaimer {
+      font-size: 11px;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="viewer-pane">
+    <div class="viewer-header">
+      <h1>آواتار سه‌بعدی آناتومیک بالینی (<span id="region-total">60</span> ناحیه تخصصی)</h1>
+      <div class="btn-group">
+        <span class="toolbar-label">نمایش سطح:</span>
+        <button id="mode-borders" class="active">خطوط مرزی بالینی</button>
+        <button id="mode-map">نقشه رنگی نواحی</button>
+        <button id="mode-clean">آناتومی خالص</button>
+        <button id="btn-clear">پاک‌کردن</button>
+      </div>
+    </div>
+    <div class="sub-toolbar">
+      <div class="btn-group">
+        <span class="toolbar-label">زوم تخصصی:</span>
+        <button id="cam-front" class="active">قدامی کامل</button>
+        <button id="cam-back">پشت کامل</button>
+        <button id="cam-head">سر و گردن</button>
+        <button id="cam-torso">سینه و شکم</button>
+        <button id="cam-back-zoom">کمر و کلیه (CVA)</button>
+        <button id="cam-side-r">پهلوی راست</button>
+        <button id="cam-side-l">پهلوی چپ</button>
+      </div>
+    </div>
+    <div id="canvas-wrap">
+      <div id="loading-badge">در حال بارگذاری مدل سه‌بعدی بدن انسان و نگاشت ۶۰ ناحیه بالینی...</div>
+      <div id="tooltip"></div>
+      <div class="hud-badge">چرخش: کشیدن موس | زوم: اسکرول | انتخاب/لغو ناحیه: کلیک</div>
+    </div>
+  </div>
+
+  <div class="side-pane">
+    <div class="card">
+      <h2>
+        <span>۱. دایرکتوری نواحی آناتومیک دقیق</span>
+        <span class="count-pill" id="dir-count">60 ناحیه</span>
+      </h2>
+      <div class="dir-tabs" id="dir-tabs"></div>
+      <input type="text" id="dir-search" placeholder="جستجوی ناحیه (مثلاً: CVA، اپی‌گاستر، شقیقه، تیروئید، کتف)..." style="margin-bottom:8px;" />
+      <div class="dir-list" id="dir-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <span>۲. نواحی انتخاب‌شده بیمار</span>
+        <span class="count-pill" id="sel-count">0 انتخاب</span>
+      </h2>
+      <div class="row-2" style="margin-bottom:6px;">
+        <div>
+          <label>شدت درد پیش‌فرض برای کلیک بعدی (۱ تا ۱۰): <b id="sev-val" style="color:var(--accent);">7</b></label>
+          <input type="range" id="severity" min="1" max="10" value="7" oninput="document.getElementById('sev-val').textContent=this.value" />
+        </div>
+        <div>
+          <label>ماهیت درد</label>
+          <select id="character">
+            <option value="crushing">فشاری (Crushing)</option>
+            <option value="sharp">تیز / خنجری (Sharp)</option>
+            <option value="burning">سوزشی (Burning)</option>
+            <option value="dull">مبهم / سنگینی (Dull)</option>
+            <option value="colicky">کولیکی / پیچشی (Colicky)</option>
+            <option value="throbbing">ضربان‌دار (Throbbing)</option>
+            <option value="radiating">تیرکشنده (Radiating)</option>
+          </select>
+        </div>
+      </div>
+      <div id="selected-list" style="font-size:12px; color:var(--muted);">
+        روی هر بخش از بدن سه‌بعدی یا از فهرست بالا کلیک کنید تا ناحیه دقیق ثبت شود.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>۳. شرح حال بیمار (بدون اطلاعات هویتی)</h2>
+      <div class="row-2">
+        <div>
+          <label>سن</label>
+          <input type="number" id="age" value="54" min="0" max="120" />
+        </div>
+        <div>
+          <label>جنس</label>
+          <select id="sex">
+            <option value="male">مرد</option>
+            <option value="female">زن</option>
+          </select>
+        </div>
+      </div>
+      <label>شکایت اصلی (Chief Complaint)</label>
+      <input type="text" id="chief" value="درد قفسه سینه و تنگی نفس" />
+      <label>شرح حال و توضیحات بیمار (HPI)</label>
+      <textarea id="hpi" rows="2">درد فشاری پشت جناغ از ۲ ساعت پیش همراه با تعریق</textarea>
+      <div class="row-2">
+        <div>
+          <label>سوابق بیماری قبلی (با کاما جدا کنید)</label>
+          <input type="text" id="pmh" placeholder="مثلاً: فشار خون بالا، دیابت" />
+        </div>
+        <div>
+          <label>حساسیت دارویی (با کاما جدا کنید)</label>
+          <input type="text" id="allergies" placeholder="مثلاً: پنی‌سیلین" />
+        </div>
+      </div>
+      <label>داروهای فعلی (با کاما جدا کنید)</label>
+      <input type="text" id="meds" value="aspirin 80mg, losartan 50mg" />
+      <div class="action-row">
+        <button class="primary" id="btn-submit">تحلیل ۳ مدله + بازیابی شواهد از RAG</button>
+        <button class="pdf-btn" id="btn-pdf-direct">خروجی PDF مرتب برای پزشک</button>
+      </div>
+    </div>
+
+    <div class="card" id="result-card" style="display:none;">
+      <h2>
+        <span>۴. گزارش پیش‌ویزیت و مستندات علمی</span>
+        <button class="pdf-btn" id="btn-download-pdf" style="padding:5px 10px; font-size:11px; display:none;">دانلود PDF راست‌چین پزشک</button>
+      </h2>
+      <div id="result-body"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { GLTFLoader } from "three/addons/GLTFLoader.js";
+    import { OrbitControls } from "three/addons/OrbitControls.js";
+
+    // Canonical index order (0..59) shared between GPU DataTexture, GLSL classifier, and JS raycaster
+    const REGION_ORDER = [
+      // 0..8 Head & Face
+      "head_vertex_parietal", "head_frontal", "head_temporal_right", "head_temporal_left",
+      "face_orbital_nasal", "face_maxillary_cheek_right", "face_maxillary_cheek_left",
+      "face_jaw_mandible", "head_occipital",
+      // 9..14 Neck
+      "neck_anterior_midline", "neck_lateral_right", "neck_lateral_left",
+      "neck_supraclavicular_right", "neck_supraclavicular_left", "neck_posterior_cervical",
+      // 15..23 Thorax
+      "chest_suprasternal_upper", "chest_substernal", "chest_xiphoid_subxiphoid",
+      "chest_infraclavicular_right", "chest_infraclavicular_left",
+      "chest_left_precordial", "chest_right",
+      "chest_lateral_axillary_right", "chest_lateral_axillary_left",
+      // 24..34 Abdomen & Groin
+      "abdomen_epigastric", "abdomen_ruq", "abdomen_luq",
+      "abdomen_periumbilical", "abdomen_right_lumbar", "abdomen_left_lumbar",
+      "abdomen_rlq", "abdomen_llq", "abdomen_suprapubic",
+      "groin_inguinal_right", "groin_inguinal_left",
+      // 35..47 Back, Spine, CVA, Flank & Gluteal
+      "back_upper_trapezius_right", "back_upper_trapezius_left", "back_interscapular",
+      "back_thoracic_right", "back_thoracic_left",
+      "back_cva_renal_right", "back_cva_renal_left", "back_lumbar",
+      "flank_right", "flank_left",
+      "back_sacral_coccyx", "gluteal_right", "gluteal_left",
+      // 48..59 Extremities
+      "shoulder_right", "shoulder_left",
+      "arm_upper_elbow_right", "arm_upper_elbow_left",
+      "forearm_hand_right", "forearm_hand_left",
+      "thigh_hip_right", "thigh_hip_left",
+      "knee_right", "knee_left",
+      "leg_calf_foot_right", "leg_calf_foot_left",
+    ];
+    const REGION_INDEX = Object.fromEntries(REGION_ORDER.map((id, idx) => [id, idx]));
+
+    // Distinct subtle clinical colors by anatomical group
+    const GROUP_PALETTE = {
+      "Head & Face":       [0xf4, 0x72, 0xb6],
+      "Neck":              [0xfb, 0x92, 0x3c],
+      "Thorax":            [0x38, 0xbd, 0xf8],
+      "Abdomen & Pelvis":  [0x34, 0xd3, 0x99],
+      "Back & Spine":      [0xa7, 0x8b, 0xfa],
+      "Upper Extremities": [0xfb, 0xbf, 0x24],
+      "Lower Extremities": [0x60, 0xa5, 0xfa],
+    };
+
+    const GROUP_LABELS_FA = {
+      "ALL": "همه",
+      "Head & Face": "سر و صورت",
+      "Neck": "گردن",
+      "Thorax": "قفسه سینه",
+      "Abdomen & Pelvis": "شکم و لگن",
+      "Back & Spine": "پشت و کمر",
+      "Upper Extremities": "اندام فوقانی",
+      "Lower Extremities": "اندام تحتانی",
+    };
+
+    let regionCatalog = new Map();
+    const regionColors = new Array(64).fill([100, 180, 240]);
+
+    // Default placeholder metadata until API fetch returns
+    REGION_ORDER.forEach((id, idx) => {
+      regionCatalog.set(id, {
+        region_id: id,
+        persian_name: id,
+        english_name: id,
+        group: "General",
+        clinical_hint: "",
+      });
+      const hueShift = ((idx * 37) % 50) - 25;
+      regionColors[idx] = [
+        Math.min(255, Math.max(60, 90 + hueShift)),
+        Math.min(255, Math.max(80, 165 - hueShift)),
+        235,
+      ];
+    });
+
+    // Fetch authoritative metadata from backend
+    async function loadAnatomyCatalog() {
+      try {
+        const res = await fetch("/api/v1/anatomy/regions");
+        const items = await res.json();
+        items.forEach((item) => {
+          regionCatalog.set(item.region_id, item);
+          const idx = REGION_INDEX[item.region_id];
+          if (idx !== undefined) {
+            const base = GROUP_PALETTE[item.group] || [100, 180, 240];
+            // Slight alternating contrast between adjacent sub-regions so boundaries read clearly
+            const delta = ((idx % 3) - 1) * 26;
+            regionColors[idx] = [
+              Math.min(255, Math.max(30, base[0] + delta)),
+              Math.min(255, Math.max(30, base[1] - Math.floor(delta / 2))),
+              Math.min(255, Math.max(30, base[2] + (idx % 2 === 0 ? 18 : -18))),
+            ];
+          }
+        });
+        document.getElementById("region-total").textContent = items.length;
+        document.getElementById("dir-count").textContent = `${items.length} ناحیه`;
+        updateRegionTexture();
+        renderDirectory();
+      } catch (e) {
+        console.warn("Could not load anatomy catalog:", e);
+      }
+    }
+
+    // ─── Coordinate Classifier (1:1 identical with GLSL shader) ────
+    function armCutX(y) {
+      const t = Math.min(1.0, Math.max(0.0, (1.24 - y) / 0.20));
+      return 0.184 + 0.031 * t;
+    }
+
+    function classifyPoint(p) {
+      const x = p.x, y = p.y, z = p.z;
+      const ax = Math.abs(x);
+
+      // 1. Crown / Parietal
+      if (y >= 1.935) return REGION_INDEX["head_vertex_parietal"];
+
+      // 2. Occipital Head & Posterior Cervical Neck
+      if (y >= 1.775 && z < -0.022) return REGION_INDEX["head_occipital"];
+      if (y >= 1.645 && y < 1.775 && z < -0.028) return REGION_INDEX["neck_posterior_cervical"];
+
+      // 3. Anterior & Lateral Head / Face
+      if (y >= 1.885) {
+        if (ax <= 0.052) return REGION_INDEX["head_frontal"];
+        return x < 0 ? REGION_INDEX["head_temporal_right"] : REGION_INDEX["head_temporal_left"];
+      }
+      if (y >= 1.825) {
+        if (ax <= 0.048 && z >= 0.055) return REGION_INDEX["face_orbital_nasal"];
+        return x < 0 ? REGION_INDEX["head_temporal_right"] : REGION_INDEX["head_temporal_left"];
+      }
+      if (y >= 1.785) {
+        if (ax <= 0.024 && z >= 0.060) return REGION_INDEX["face_orbital_nasal"];
+        return x < 0 ? REGION_INDEX["face_maxillary_cheek_right"] : REGION_INDEX["face_maxillary_cheek_left"];
+      }
+      if (y >= 1.738) {
+        return REGION_INDEX["face_jaw_mandible"];
+      }
+
+      // 4. Anterior & Lateral Neck + Supraclavicular
+      if (y >= 1.688) {
+        if (ax <= 0.032) return REGION_INDEX["neck_anterior_midline"];
+        return x < 0 ? REGION_INDEX["neck_lateral_right"] : REGION_INDEX["neck_lateral_left"];
+      }
+      if (y >= 1.645) {
+        if (ax <= 0.048) return REGION_INDEX["neck_anterior_midline"];
+        return x < 0 ? REGION_INDEX["neck_supraclavicular_right"] : REGION_INDEX["neck_supraclavicular_left"];
+      }
+
+      // 5. Upper Extremities (Shoulder, Upper Arm/Elbow, Forearm/Hand)
+      if (y >= 0.78 && y < 1.635 && ax > armCutX(y)) {
+        if (y >= 1.45) return x < 0 ? REGION_INDEX["shoulder_right"] : REGION_INDEX["shoulder_left"];
+        if (y >= 1.18) return x < 0 ? REGION_INDEX["arm_upper_elbow_right"] : REGION_INDEX["arm_upper_elbow_left"];
+        return x < 0 ? REGION_INDEX["forearm_hand_right"] : REGION_INDEX["forearm_hand_left"];
+      }
+
+      // 6. Lower Extremities (Thigh/Hip, Knee, Calf/Foot)
+      if (y < 0.90) {
+        if (y >= 0.58) return x < 0 ? REGION_INDEX["thigh_hip_right"] : REGION_INDEX["thigh_hip_left"];
+        if (y >= 0.48) return x < 0 ? REGION_INDEX["knee_right"] : REGION_INDEX["knee_left"];
+        return x < 0 ? REGION_INDEX["leg_calf_foot_right"] : REGION_INDEX["leg_calf_foot_left"];
+      }
+
+      // 7. Thorax (y: 1.32 .. 1.645)
+      if (y >= 1.32) {
+        // Lateral / Axillary Thorax wall
+        if (y < 1.54 && ax > 0.138 && z >= -0.070 && z <= 0.055) {
+          return x < 0 ? REGION_INDEX["chest_lateral_axillary_right"] : REGION_INDEX["chest_lateral_axillary_left"];
+        }
+        // Posterior Thorax & Upper Back
+        if (z < -0.020) {
+          if (y >= 1.53) {
+            if (ax <= 0.055) return REGION_INDEX["back_interscapular"];
+            return x < 0 ? REGION_INDEX["back_upper_trapezius_right"] : REGION_INDEX["back_upper_trapezius_left"];
+          }
+          if (ax <= 0.048) return REGION_INDEX["back_interscapular"];
+          return x < 0 ? REGION_INDEX["back_thoracic_right"] : REGION_INDEX["back_thoracic_left"];
+        }
+        // Anterior Thorax
+        if (y >= 1.54) {
+          if (ax <= 0.052) return REGION_INDEX["chest_suprasternal_upper"];
+          return x < 0 ? REGION_INDEX["chest_infraclavicular_right"] : REGION_INDEX["chest_infraclavicular_left"];
+        }
+        if (y >= 1.375) {
+          if (ax <= 0.052) return REGION_INDEX["chest_substernal"];
+          return x < 0 ? REGION_INDEX["chest_right"] : REGION_INDEX["chest_left_precordial"];
+        }
+        if (ax <= 0.052) return REGION_INDEX["chest_xiphoid_subxiphoid"];
+        return x < 0 ? REGION_INDEX["chest_right"] : REGION_INDEX["chest_left_precordial"];
+      }
+
+      // 8. Posterior Abdomen / Lumbar / CVA / Flanks / Sacrum / Gluteal (y: 0.90 .. 1.32, z < -0.015)
+      if (z < -0.015) {
+        if (y >= 1.20) {
+          if (ax <= 0.042) return REGION_INDEX["back_lumbar"];
+          if (ax <= 0.125) return x < 0 ? REGION_INDEX["back_cva_renal_right"] : REGION_INDEX["back_cva_renal_left"];
+          return x < 0 ? REGION_INDEX["flank_right"] : REGION_INDEX["flank_left"];
+        }
+        if (y >= 1.07) {
+          if (ax <= 0.048) return REGION_INDEX["back_lumbar"];
+          return x < 0 ? REGION_INDEX["flank_right"] : REGION_INDEX["flank_left"];
+        }
+        if (y >= 0.965 && ax <= 0.048) return REGION_INDEX["back_sacral_coccyx"];
+        return x < 0 ? REGION_INDEX["gluteal_right"] : REGION_INDEX["gluteal_left"];
+      }
+
+      // 9. Anterior Abdomen 9-Region + Groin (y: 0.90 .. 1.32, z >= -0.015)
+      if (y >= 1.20) {
+        if (ax <= 0.055) return REGION_INDEX["abdomen_epigastric"];
+        return x < 0 ? REGION_INDEX["abdomen_ruq"] : REGION_INDEX["abdomen_luq"];
+      }
+      if (y >= 1.07) {
+        if (ax <= 0.055) return REGION_INDEX["abdomen_periumbilical"];
+        return x < 0 ? REGION_INDEX["abdomen_right_lumbar"] : REGION_INDEX["abdomen_left_lumbar"];
+      }
+      if (y >= 0.955) {
+        if (ax <= 0.055) return REGION_INDEX["abdomen_suprapubic"];
+        return x < 0 ? REGION_INDEX["abdomen_rlq"] : REGION_INDEX["abdomen_llq"];
+      }
+      if (ax <= 0.045) return REGION_INDEX["abdomen_suprapubic"];
+      return x < 0 ? REGION_INDEX["groin_inguinal_right"] : REGION_INDEX["groin_inguinal_left"];
+    }
+
+    // Exact matching GLSL classifier injected into the PBR material shader
+    const GLSL_CLASSIFIER = `
+      float armCutX(float y) {
+        float t = clamp((1.24 - y) / 0.20, 0.0, 1.0);
+        return 0.184 + 0.031 * t;
+      }
+      int classifyRegion(vec3 p) {
+        float x = p.x;
+        float y = p.y;
+        float z = p.z;
+        float ax = abs(x);
+
+        if (y >= 1.935) return 0;
+        if (y >= 1.775 && z < -0.022) return 8;
+        if (y >= 1.645 && y < 1.775 && z < -0.028) return 14;
+
+        if (y >= 1.885) {
+          if (ax <= 0.052) return 1;
+          return x < 0.0 ? 2 : 3;
+        }
+        if (y >= 1.825) {
+          if (ax <= 0.048 && z >= 0.055) return 4;
+          return x < 0.0 ? 2 : 3;
+        }
+        if (y >= 1.785) {
+          if (ax <= 0.024 && z >= 0.060) return 4;
+          return x < 0.0 ? 5 : 6;
+        }
+        if (y >= 1.738) return 7;
+
+        if (y >= 1.688) {
+          if (ax <= 0.032) return 9;
+          return x < 0.0 ? 10 : 11;
+        }
+        if (y >= 1.645) {
+          if (ax <= 0.048) return 9;
+          return x < 0.0 ? 12 : 13;
+        }
+
+        if (y >= 0.78 && y < 1.635 && ax > armCutX(y)) {
+          if (y >= 1.45) return x < 0.0 ? 48 : 49;
+          if (y >= 1.18) return x < 0.0 ? 50 : 51;
+          return x < 0.0 ? 52 : 53;
+        }
+
+        if (y < 0.90) {
+          if (y >= 0.58) return x < 0.0 ? 54 : 55;
+          if (y >= 0.48) return x < 0.0 ? 56 : 57;
+          return x < 0.0 ? 58 : 59;
+        }
+
+        if (y >= 1.32) {
+          if (y < 1.54 && ax > 0.138 && z >= -0.070 && z <= 0.055) {
+            return x < 0.0 ? 22 : 23;
+          }
+          if (z < -0.020) {
+            if (y >= 1.53) {
+              if (ax <= 0.055) return 37;
+              return x < 0.0 ? 35 : 36;
+            }
+            if (ax <= 0.048) return 37;
+            return x < 0.0 ? 38 : 39;
+          }
+          if (y >= 1.54) {
+            if (ax <= 0.052) return 15;
+            return x < 0.0 ? 18 : 19;
+          }
+          if (y >= 1.375) {
+            if (ax <= 0.052) return 16;
+            return x < 0.0 ? 21 : 20;
+          }
+          if (ax <= 0.052) return 17;
+          return x < 0.0 ? 21 : 20;
+        }
+
+        if (z < -0.015) {
+          if (y >= 1.20) {
+            if (ax <= 0.042) return 42;
+            if (ax <= 0.125) return x < 0.0 ? 40 : 41;
+            return x < 0.0 ? 43 : 44;
+          }
+          if (y >= 1.07) {
+            if (ax <= 0.048) return 42;
+            return x < 0.0 ? 43 : 44;
+          }
+          if (y >= 0.965 && ax <= 0.048) return 45;
+          return x < 0.0 ? 46 : 47;
+        }
+
+        if (y >= 1.20) {
+          if (ax <= 0.055) return 24;
+          return x < 0.0 ? 25 : 26;
+        }
+        if (y >= 1.07) {
+          if (ax <= 0.055) return 27;
+          return x < 0.0 ? 28 : 29;
+        }
+        if (y >= 0.955) {
+          if (ax <= 0.055) return 32;
+          return x < 0.0 ? 30 : 31;
+        }
+        if (ax <= 0.045) return 32;
+        return x < 0.0 ? 33 : 34;
+      }
+    `;
+
+    // ─── Scene & Renderer ──────────────────────────────────────────
+    const wrap = document.getElementById("canvas-wrap");
+    const tooltip = document.getElementById("tooltip");
+    const loadingBadge = document.getElementById("loading-badge");
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(36, wrap.clientWidth / wrap.clientHeight, 0.05, 100);
+    camera.position.set(0, 1.08, 3.35);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.02, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 0.55;
+    controls.maxDistance = 5.2;
+    controls.update();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = wrap.clientWidth / wrap.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(wrap.clientWidth, wrap.clientHeight);
+    });
+
+    scene.add(new THREE.AmbientLight(0xdbeafe, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+    keyLight.position.set(2.4, 4.2, 3.6);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.55);
+    fillLight.position.set(-3.0, 2.0, -2.5);
+    scene.add(fillLight);
+    const backLight = new THREE.DirectionalLight(0xe0f2fe, 0.7);
+    backLight.position.set(0, 2.5, -3.5);
+    scene.add(backLight);
+
+    const ringGeo = new THREE.RingGeometry(0.41, 0.44, 64);
+    const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.3 });
+    const floorRing = new THREE.Mesh(ringGeo, ringMat);
+    floorRing.rotation.x = -Math.PI / 2;
+    scene.add(floorRing);
+
+    // ─── GPU 64x1 Region State DataTexture ──────────────────────────
+    // RGBA bytes per region index: RGB = display color, A = state (0=normal, 128=hovered, 220=selected)
+    const stateData = new Uint8Array(64 * 4);
+    const stateTexture = new THREE.DataTexture(stateData, 64, 1, THREE.RGBAFormat, THREE.UnsignedByteType);
+    stateTexture.minFilter = THREE.NearestFilter;
+    stateTexture.magFilter = THREE.NearestFilter;
+    stateTexture.needsUpdate = true;
+
+    const shaderUniforms = {
+      uRegionTex: { value: stateTexture },
+      uHoveredIdx: { value: -1 },
+      uViewMode: { value: 0 }, // 0 = clinical borders, 1 = color map + borders, 2 = clean
+    };
+
+    const selectedRegions = new Map();
+    let hoveredIdx = -1;
+
+    function severityRgb(sev) {
+      if (sev >= 8) return [239, 68, 68];    // red
+      if (sev >= 6) return [249, 115, 22];  // orange
+      if (sev >= 4) return [234, 179, 8];   // yellow
+      return [34, 197, 94];                 // green
+    }
+
+    function updateRegionTexture() {
+      for (let i = 0; i < 64; i++) {
+        const id = REGION_ORDER[i];
+        const sel = id ? selectedRegions.get(id) : null;
+        const baseCol = regionColors[i] || [120, 180, 230];
+        if (sel) {
+          const sc = severityRgb(sel.severity_1_to_10);
+          stateData[i * 4 + 0] = sc[0];
+          stateData[i * 4 + 1] = sc[1];
+          stateData[i * 4 + 2] = sc[2];
+          stateData[i * 4 + 3] = 225;
+        } else {
+          stateData[i * 4 + 0] = baseCol[0];
+          stateData[i * 4 + 1] = baseCol[1];
+          stateData[i * 4 + 2] = baseCol[2];
+          stateData[i * 4 + 3] = (i === hoveredIdx) ? 140 : 0;
+        }
+      }
+      stateTexture.needsUpdate = true;
+    }
+
+    // ─── Load GLB & attach single-pass GPU region shader ───────────
+    let humanModel = null;
+    const markersGroup = new THREE.Group();
+    scene.add(markersGroup);
+
+    const bodyMaterial = new THREE.MeshStandardMaterial({
+      color: 0x9bb7d4,
+      roughness: 0.45,
+      metalness: 0.06,
+    });
+
+    bodyMaterial.onBeforeCompile = (shader) => {
+      shader.uniforms.uRegionTex = shaderUniforms.uRegionTex;
+      shader.uniforms.uHoveredIdx = shaderUniforms.uHoveredIdx;
+      shader.uniforms.uViewMode = shaderUniforms.uViewMode;
+
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vBodyWorldPos;")
+        .replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\nvBodyWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;"
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          "#include <common>",
+          `#include <common>
+           varying vec3 vBodyWorldPos;
+           uniform sampler2D uRegionTex;
+           uniform int uHoveredIdx;
+           uniform int uViewMode;
+           ${GLSL_CLASSIFIER}`
+        )
+        .replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+           int regIdx = classifyRegion(vBodyWorldPos);
+           vec4 regState = texture2D(uRegionTex, vec2((float(regIdx) + 0.5) / 64.0, 0.5));
+           vec3 dpx = dFdx(vBodyWorldPos);
+           vec3 dpy = dFdy(vBodyWorldPos);
+           int rRight = classifyRegion(vBodyWorldPos + dpx * 1.15);
+           int rLeft  = classifyRegion(vBodyWorldPos - dpx * 0.55);
+           int rUp    = classifyRegion(vBodyWorldPos + dpy * 1.15);
+           int rDown  = classifyRegion(vBodyWorldPos - dpy * 0.55);
+           bool isBorder = (regIdx != rRight || regIdx != rLeft || regIdx != rUp || regIdx != rDown);
+
+           if (uViewMode == 1) {
+             diffuseColor.rgb = mix(diffuseColor.rgb, regState.rgb, 0.48);
+           }
+           if (regState.a > 0.75) {
+             diffuseColor.rgb = mix(diffuseColor.rgb, regState.rgb, 0.68);
+           } else if (regIdx == uHoveredIdx) {
+             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.74, 0.97), 0.52);
+           }
+           if (isBorder && uViewMode != 2) {
+             diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.18, 0.85, 0.98), uViewMode == 1 ? 0.55 : 0.36);
+           }`
+        )
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+           if (regState.a > 0.75) {
+             totalEmissiveRadiance += regState.rgb * 0.28;
+           } else if (regIdx == uHoveredIdx) {
+             totalEmissiveRadiance += vec3(0.14, 0.55, 0.82) * 0.35;
+           }`
+        );
+    };
+
+    const loader = new GLTFLoader();
+    loader.load(
+      "/static/models/human_body.glb",
+      (gltf) => {
+        humanModel = gltf.scene;
+        humanModel.rotation.y = -Math.PI / 2;
+        humanModel.updateMatrixWorld(true);
+
+        const box = new THREE.Box3().setFromObject(humanModel);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = 2.0 / Math.max(size.y, 0.001);
+        humanModel.scale.setScalar(scale);
+        humanModel.updateMatrixWorld(true);
+
+        const scaledBox = new THREE.Box3().setFromObject(humanModel);
+        const center = scaledBox.getCenter(new THREE.Vector3());
+        humanModel.position.x -= center.x;
+        humanModel.position.z -= center.z;
+        humanModel.position.y -= scaledBox.min.y;
+        humanModel.updateMatrixWorld(true);
+
+        const finalBox = new THREE.Box3().setFromObject(humanModel);
+        const finalCenter = finalBox.getCenter(new THREE.Vector3());
+        controls.target.copy(finalCenter);
+        camera.position.set(0, finalCenter.y + 0.05, 3.35);
+        controls.update();
+
+        humanModel.traverse((child) => {
+          if (child.isMesh) {
+            child.material = bodyMaterial;
+          }
+        });
+        scene.add(humanModel);
+        updateRegionTexture();
+        loadingBadge.style.display = "none";
+      },
+      undefined,
+      (err) => {
+        loadingBadge.textContent = "خطا در بارگذاری مدل سه‌بعدی: " + err;
+      }
+    );
+
+    // ─── Interaction: Raycast, Hover, Click, Markers ───────────────
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+
+    function raycastBody(e) {
+      if (!humanModel) return null;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObject(humanModel, true);
+      if (hits.length > 0) {
+        const pt = hits[0].point;
+        const idx = classifyPoint(pt);
+        const id = REGION_ORDER[idx];
+        return { point: pt, idx, id, meta: regionCatalog.get(id) };
+      }
+      return null;
+    }
+
+    function setHover(idx) {
+      if (hoveredIdx === idx) return;
+      hoveredIdx = idx;
+      shaderUniforms.uHoveredIdx.value = idx;
+      updateRegionTexture();
+    }
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener("pointermove", (e) => {
+      const hit = raycastBody(e);
+      if (hit && hit.meta) {
+        const rect = renderer.domElement.getBoundingClientRect();
+        tooltip.style.display = "block";
+        tooltip.style.left = `${Math.min(rect.width - 230, e.clientX - rect.left + 14)}px`;
+        tooltip.style.top = `${Math.max(8, e.clientY - rect.top - 10)}px`;
+        tooltip.innerHTML = `
+          <div class="tooltip-region">${hit.meta.persian_name}</div>
+          <div class="tooltip-en">${hit.meta.english_name} (${GROUP_LABELS_FA[hit.meta.group] || hit.meta.group})</div>
+          ${hit.meta.clinical_hint ? `<div class="tooltip-hint">${hit.meta.clinical_hint}</div>` : ""}`;
+        setHover(hit.idx);
+      } else {
+        tooltip.style.display = "none";
+        setHover(-1);
+      }
+    });
+
+    renderer.domElement.addEventListener("mouseleave", () => {
+      tooltip.style.display = "none";
+      setHover(-1);
+    });
+
+    function toggleRegionSelection(regionId, clickPoint = null) {
+      const meta = regionCatalog.get(regionId);
+      if (!meta) return;
+      const sev = parseInt(document.getElementById("severity").value, 10);
+      const charVal = document.getElementById("character").value;
+      if (selectedRegions.has(regionId)) {
+        selectedRegions.delete(regionId);
+      } else {
+        selectedRegions.set(regionId, {
+          body_region: regionId,
+          fa: meta.persian_name,
+          en: meta.english_name,
+          severity_1_to_10: sev,
+          character: charVal,
+          point: clickPoint ? clickPoint.clone() : null,
+        });
+      }
+      updateRegionTexture();
+      renderMarkers();
+      renderSelectedList();
+      renderDirectory();
+    }
+
+    renderer.domElement.addEventListener("click", (e) => {
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (dist > 5) return;
+      const hit = raycastBody(e);
+      if (hit) toggleRegionSelection(hit.id, hit.point);
+    });
+
+    function severityHex(sev) {
+      const [r, g, b] = severityRgb(sev);
+      return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+    }
+
+    function renderMarkers() {
+      while (markersGroup.children.length > 0) {
+        markersGroup.remove(markersGroup.children[0]);
+      }
+      selectedRegions.forEach((val) => {
+        if (!val.point) return;
+        const [r, g, b] = severityRgb(val.severity_1_to_10);
+        const col = (r << 16) | (g << 8) | b;
+        const marker = new THREE.Mesh(
+          new THREE.SphereGeometry(0.014, 16, 16),
+          new THREE.MeshBasicMaterial({ color: col })
+        );
+        marker.position.copy(val.point);
+        const toCam = new THREE.Vector3().subVectors(camera.position, val.point).normalize();
+        marker.position.addScaledVector(toCam, 0.012);
+        markersGroup.add(marker);
+      });
+    }
+
+    function renderSelectedList() {
+      const box = document.getElementById("selected-list");
+      document.getElementById("sel-count").textContent = `${selectedRegions.size} انتخاب`;
+      if (selectedRegions.size === 0) {
+        box.innerHTML = "روی هر بخش از بدن سه‌بعدی یا از فهرست بالا کلیک کنید تا ناحیه دقیق ثبت شود.";
+        return;
+      }
+      box.innerHTML = "";
+      const charLabels = {
+        crushing: "فشاری", sharp: "تیز", burning: "سوزشی",
+        dull: "مبهم", colicky: "کولیکی", throbbing: "ضربان‌دار", radiating: "تیرکشنده"
+      };
+      selectedRegions.forEach((val, key) => {
+        const div = document.createElement("div");
+        div.className = "selected-chip";
+        div.innerHTML = `
+          <span>
+            <span class="severity-dot" style="background:${severityHex(val.severity_1_to_10)}"></span>
+            <b>${val.fa}</b>
+            <span style="color:var(--muted); font-size:10px;">(${val.en})</span>
+            — ${charLabels[val.character] || val.character} | شدت <b>${val.severity_1_to_10}</b>/10
+          </span>
+          <button data-remove="${key}">حذف</button>`;
+        div.querySelector("button").onclick = () => {
+          selectedRegions.delete(key);
+          updateRegionTexture();
+          renderMarkers();
+          renderSelectedList();
+          renderDirectory();
+        };
+        box.appendChild(div);
+      });
+    }
+
+    // ─── Interactive Region Directory ──────────────────────────────
+    let activeGroupFilter = "ALL";
+    const tabsEl = document.getElementById("dir-tabs");
+    Object.keys(GROUP_LABELS_FA).forEach((grp) => {
+      const btn = document.createElement("button");
+      btn.textContent = GROUP_LABELS_FA[grp];
+      if (grp === "ALL") btn.classList.add("active");
+      btn.onclick = () => {
+        activeGroupFilter = grp;
+        Array.from(tabsEl.children).forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderDirectory();
+        // Auto-orient camera neatly when switching major view tab
+        if (grp === "Head & Face" || grp === "Neck") animateCamera([0, 1.78, 0.95], [0, 1.77, 0]);
+        else if (grp === "Thorax" || grp === "Abdomen & Pelvis") animateCamera([0, 1.28, 1.55], [0, 1.26, 0]);
+        else if (grp === "Back & Spine") animateCamera([0, 1.26, -1.65], [0, 1.24, 0]);
+      };
+      tabsEl.appendChild(btn);
+    });
+
+    function renderDirectory() {
+      const listEl = document.getElementById("dir-list");
+      const q = document.getElementById("dir-search").value.trim().toLowerCase();
+      listEl.innerHTML = "";
+      let shown = 0;
+
+      REGION_ORDER.forEach((id) => {
+        const meta = regionCatalog.get(id);
+        if (!meta) return;
+        if (activeGroupFilter !== "ALL" && meta.group !== activeGroupFilter) return;
+        if (q) {
+          const hay = `${meta.persian_name} ${meta.english_name} ${meta.clinical_hint} ${id}`.toLowerCase();
+          if (!hay.includes(q)) return;
+        }
+        shown++;
+        const item = document.createElement("button");
+        item.className = "dir-item" + (selectedRegions.has(id) ? " selected" : "");
+        item.innerHTML = `<span class="dir-item-fa">${meta.persian_name}</span><span class="dir-item-en">${meta.english_name}</span>`;
+        item.onmouseenter = () => setHover(REGION_INDEX[id]);
+        item.onmouseleave = () => setHover(-1);
+        item.onclick = () => toggleRegionSelection(id, null);
+        listEl.appendChild(item);
+      });
+      document.getElementById("dir-count").textContent = `${shown} ناحیه`;
+    }
+    document.getElementById("dir-search").addEventListener("input", renderDirectory);
+
+    // ─── View Modes & Camera Zoom Presets ──────────────────────────
+    const modeButtons = { "mode-borders": 0, "mode-map": 1, "mode-clean": 2 };
+    Object.entries(modeButtons).forEach(([btnId, modeVal]) => {
+      document.getElementById(btnId).onclick = () => {
+        shaderUniforms.uViewMode.value = modeVal;
+        Object.keys(modeButtons).forEach(k => document.getElementById(k).classList.remove("active"));
+        document.getElementById(btnId).classList.add("active");
+      };
+    });
+
+    function animateCamera(pos, target, duration = 520) {
+      const startPos = camera.position.clone();
+      const startTarget = controls.target.clone();
+      const endPos = new THREE.Vector3(...pos);
+      const endTarget = new THREE.Vector3(...target);
+      const startTime = performance.now();
+      function step(now) {
+        const t = Math.min((now - startTime) / duration, 1);
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        camera.position.lerpVectors(startPos, endPos, ease);
+        controls.target.lerpVectors(startTarget, endTarget, ease);
+        controls.update();
+        if (t < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+
+    const camPresets = {
+      "cam-front":     [[0, 1.05, 3.35],  [0, 1.02, 0]],
+      "cam-back":      [[0, 1.05, -3.35], [0, 1.02, 0]],
+      "cam-head":      [[0, 1.78, 0.92],  [0, 1.77, 0]],
+      "cam-torso":     [[0, 1.28, 1.50],  [0, 1.26, 0]],
+      "cam-back-zoom": [[0, 1.26, -1.60], [0, 1.24, 0]],
+      "cam-side-r":    [[-2.5, 1.15, 0.3], [0, 1.15, 0]],
+      "cam-side-l":    [[2.5, 1.15, 0.3],  [0, 1.15, 0]],
+    };
+    Object.entries(camPresets).forEach(([btnId, [pos, tgt]]) => {
+      document.getElementById(btnId).onclick = () => {
+        Object.keys(camPresets).forEach(k => document.getElementById(k).classList.remove("active"));
+        document.getElementById(btnId).classList.add("active");
+        animateCamera(pos, tgt);
+      };
+    });
+
+    document.getElementById("btn-clear").onclick = () => {
+      selectedRegions.clear();
+      updateRegionTexture();
+      renderMarkers();
+      renderSelectedList();
+      renderDirectory();
+    };
+
+    // ─── RAG Submit & RTL Physician PDF Export ─────────────────────
+    let lastReportState = null;
+
+    function splitCsv(id) {
+      return document.getElementById(id).value
+        .split(/[،,]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function buildIntakePayload() {
+      return {
+        age: parseInt(document.getElementById("age").value, 10),
+        sex: document.getElementById("sex").value,
+        chief_complaint: document.getElementById("chief").value.trim(),
+        history_of_present_illness: document.getElementById("hpi").value.trim(),
+        avatar_locations: Array.from(selectedRegions.values()).map(v => ({
+          body_region: v.body_region,
+          severity_1_to_10: v.severity_1_to_10,
+          character: v.character
+        })),
+        past_medical_history: splitCsv("pmh"),
+        current_medications: splitCsv("meds"),
+        allergies: splitCsv("allergies")
+      };
+    }
+
+    function escHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderReportPreview(data) {
+      const body = document.getElementById("result-body");
+      const evidenceHtml = (data.retrieved_evidence || []).map(ev =>
+        `<div class="evidence-item">
+          <b>${escHtml(ev.full_title)} (${escHtml(ev.edition)})</b> — فصل ${escHtml(ev.chapter_number)}: ${escHtml(ev.chapter_title)} | صفحه ${escHtml(ev.page_number)}
+          <div style="color:var(--muted); margin-top:4px;">${escHtml((ev.excerpt || "").slice(0, 260))}...</div>
+        </div>`
+      ).join("") || "<div>شاهد مرتبطی یافت نشد.</div>";
+
+      const allWorkup = Array.from(new Set(
+        (data.model_opinions || []).flatMap(op => op.recommended_workup || [])
+      ));
+      const allQuestions = Array.from(new Set(
+        (data.model_opinions || []).flatMap(op => op.recommended_questions || [])
+      ));
+      const opinionsHtml = (data.model_opinions || []).map(op =>
+        `<div style="font-size:11px; padding:6px 8px; background:#0b1324; border:1px solid var(--border); border-radius:6px; margin-bottom:5px;">
+          <b style="color:var(--accent);">${escHtml(op.role)}</b> <span style="color:var(--muted);">(${escHtml(op.model_name)})</span>: ${escHtml(op.summary)}
+        </div>`
+      ).join("");
+      const potentialMeds = data.potential_medications || [];
+
+      body.innerHTML = `
+        <div class="disclaimer">${escHtml(data.clinical_disclaimer)}</div>
+        ${data.clinical_conclusion ? `<div style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); border-right:4px solid var(--accent); padding:9px 11px; border-radius:8px; margin-bottom:9px; font-size:12px;"><b>نتیجه‌گیری بالینی:</b><br/>${escHtml(data.clinical_conclusion)}</div>` : ""}
+        <p style="font-size:12px;"><b>احتمالات و تشخیص‌های افتراقی:</b><br/>${(data.consensus_differentials || []).map((d, i) => `${i + 1}. ` + escHtml(d)).join("<br/>")}</p>
+        <p style="font-size:12px; color:#fca5a5;"><b>هشدارهای فوری (Red Flags):</b><br/>${(data.aggregated_red_flags || []).map(r => "• " + escHtml(r)).join("<br/>")}</p>
+        ${potentialMeds.length ? `<p style="font-size:12px; color:#5eead4;"><b>داروهای احتمالی (صرفاً جهت بررسی و تأیید پزشک):</b><br/>${potentialMeds.map(m => "• " + escHtml(m)).join("<br/>")}</p>` : ""}
+        <p style="font-size:12px;"><b>بررسی دارویی و تداخلات:</b> ${escHtml(data.drug_interaction_notice)}</p>
+        ${allWorkup.length ? `<p style="font-size:12px;"><b>آزمایش‌ها و تصویربرداری پیشنهادی:</b><br/>${allWorkup.map(w => "• " + escHtml(w)).join("<br/>")}</p>` : ""}
+        ${allQuestions.length ? `<p style="font-size:12px;"><b>سوالات تکمیلی شرح حال:</b><br/>${allQuestions.map(q => "• " + escHtml(q)).join("<br/>")}</p>` : ""}
+        <h3 style="font-size:12px; color:var(--accent); margin-top:10px;">گزارش ۳ مرحله‌ای مدل‌ها:</h3>
+        ${opinionsHtml}
+        <h3 style="font-size:12px; color:var(--accent); margin-top:10px;">شواهد بازیابی‌شده از RAG (${(data.retrieved_evidence || []).length} سند):</h3>
+        ${evidenceHtml}
+      `;
+    }
+
+    async function runClinicalAnalysis() {
+      const card = document.getElementById("result-card");
+      const body = document.getElementById("result-body");
+      const dlBtn = document.getElementById("btn-download-pdf");
+      card.style.display = "block";
+      dlBtn.style.display = "none";
+      body.innerHTML = "در حال بازیابی شواهد از پایگاه دانش RAG و تحلیل ۳ مدل...";
+
+      const intake = buildIntakePayload();
+      const res = await fetch("/api/v1/clinical/pre-visit-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(intake)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`خطای سرور (${res.status}): ${errText}`);
+      }
+      const report = await res.json();
+      lastReportState = {
+        intakeKey: JSON.stringify(intake),
+        intake,
+        report
+      };
+      renderReportPreview(report);
+      dlBtn.style.display = "inline-block";
+      return { intake, report };
+    }
+
+    async function downloadPhysicianPdf(useCachedIfMatching = true) {
+      const currentIntake = buildIntakePayload();
+      const currentKey = JSON.stringify(currentIntake);
+      let payload = { intake: currentIntake, report: null };
+
+      if (useCachedIfMatching && lastReportState && lastReportState.intakeKey === currentKey) {
+        payload = { intake: lastReportState.intake, report: lastReportState.report };
+      } else {
+        const fresh = await runClinicalAnalysis();
+        payload = { intake: fresh.intake, report: fresh.report };
+      }
+
+      const res = await fetch("/api/v1/clinical/pre-visit-report/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`خطا در ساخت PDF (${res.status}): ${errText}`);
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "physician-previsit-report.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btn-submit").onclick = async () => {
+      try {
+        await runClinicalAnalysis();
+      } catch (err) {
+        document.getElementById("result-card").style.display = "block";
+        document.getElementById("result-body").innerHTML = `<div style="color:#ef4444;">خطا: ${err.message}</div>`;
+      }
+    };
+
+    document.getElementById("btn-pdf-direct").onclick = async () => {
+      const btn = document.getElementById("btn-pdf-direct");
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "در حال تولید PDF...";
+      try {
+        await downloadPhysicianPdf(true);
+      } catch (err) {
+        document.getElementById("result-card").style.display = "block";
+        document.getElementById("result-body").innerHTML = `<div style="color:#ef4444;">خطا: ${err.message}</div>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    };
+
+    document.getElementById("btn-download-pdf").onclick = async () => {
+      const btn = document.getElementById("btn-download-pdf");
+      const oldText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "در حال آماده‌سازی...";
+      try {
+        await downloadPhysicianPdf(true);
+      } catch (err) {
+        alert("خطا در دانلود PDF: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = oldText;
+      }
+    };
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    loadAnatomyCatalog();
+    animate();
+  </script>
+</body>
+</html>

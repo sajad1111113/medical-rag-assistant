@@ -1,0 +1,77 @@
+[
+  {
+    "source": {
+      "source_id": "SRC-HARRISON-21E",
+      "full_title": "Harrison's Principles of Internal Medicine",
+      "author_or_publisher": "McGraw Hill",
+      "publication_year": 2022,
+      "edition": "21st Edition",
+      "language": "en",
+      "specialty": "internal_medicine",
+      "scientific_validity": "textbook",
+      "license_status": "licensed",
+      "review_status": "approved",
+      "is_active": true
+    },
+    "sections": [
+      {
+        "chapter_number": "267",
+        "chapter_title": "Heart Failure: Pathophysiology and Diagnosis",
+        "page_number": "1920-1922",
+        "content": "Heart failure presents commonly with dyspnea, orthopnea, paroxysmal nocturnal dyspnea, and peripheral edema. Evaluation includes natriuretic peptides (BNP or NT-proBNP), echocardiography for ejection fraction, and assessment for underlying coronary artery disease or acute coronary syndrome."
+      },
+      {
+        "chapter_number": "269",
+        "chapter_title": "Acute Coronary Syndromes and Chest Pain",
+        "page_number": "1945-1948",
+        "content": "Patients presenting with substernal chest pain radiating to the left arm or jaw require immediate 12-lead ECG and serial cardiac troponin measurements to distinguish STEMI, NSTEMI, and unstable angina."
+      }
+    ]
+  },
+  {
+    "source": {
+      "source_id": "SRC-SABISTON-21E",
+      "full_title": "Sabiston Textbook of Surgery",
+      "author_or_publisher": "Elsevier",
+      "publication_year": 2021,
+      "edition": "21st Edition",
+      "language": "en",
+      "specialty": "surgery",
+      "scientific_validity": "textbook",
+      "license_status": "licensed",
+      "review_status": "approved",
+      "is_active": true
+    },
+    "sections": [
+      {
+        "chapter_number": "50",
+        "chapter_title": "The Appendix and Acute Appendicitis",
+        "page_number": "1296-1299",
+        "content": "Acute appendicitis classically presents with periumbilical abdominal pain migrating to the right lower quadrant (RLQ), anorexia, nausea, and low-grade fever. Rebound tenderness and guarding indicate peritoneal irritation requiring prompt surgical evaluation."
+      }
+    ]
+  },
+  {
+    "source": {
+      "source_id": "SRC-CARDIO-NEMATPOUR-SAMPLE",
+      "full_title": "بیماریهای قلب و عروق (نسخه نمونه برای تست ساختار)",
+      "author_or_publisher": "دکتر ابراهیم نعمتپور",
+      "publication_year": 1402,
+      "edition": "نمونه آزمایشی — نیازمند ثبت ویرایش دقیق",
+      "language": "fa",
+      "specialty": "cardiology",
+      "scientific_validity": "textbook",
+      "license_status": "licensed",
+      "review_status": "approved",
+      "is_active": true
+    },
+    "sections": [
+      {
+        "chapter_number": "4",
+        "chapter_title": "درد قفسه سینه و سندرمهای حاد کرونری",
+        "page_number": "112-115",
+        "content": "درد قفسه سینه با ماهیت فشاری در ناحیه پشت جناغ که ممکن است به بازوی چپ یا فک انتشار یابد، همراه با تنگی نفس یا تعریق سرد، نیازمند بررسی فوری نوار قلب و تروپونین برای رد سکته قلبی است."
+      }
+    ]
+  }
+]
