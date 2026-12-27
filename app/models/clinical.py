@@ -78,6 +78,7 @@ class PreVisitReport(BaseModel):
     retrieved_evidence: list[EvidenceCitation]
     model_opinions: list[ModelClinicalOpinion]
     consensus_differentials: list[str]
+    diagnostic_conflicts: list[str] = Field(default_factory=list)
     aggregated_red_flags: list[str]
     drug_interaction_notice: str
     potential_medications: list[str] = Field(default_factory=list)

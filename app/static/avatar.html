@@ -1212,17 +1212,19 @@
         </div>`
       ).join("");
       const potentialMeds = data.potential_medications || [];
+      const conflicts = data.diagnostic_conflicts || [];
 
       body.innerHTML = `
         <div class="disclaimer">${escHtml(data.clinical_disclaimer)}</div>
         ${data.clinical_conclusion ? `<div style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); border-right:4px solid var(--accent); padding:9px 11px; border-radius:8px; margin-bottom:9px; font-size:12px;"><b>نتیجه‌گیری بالینی:</b><br/>${escHtml(data.clinical_conclusion)}</div>` : ""}
+        ${conflicts.length ? `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-right:4px solid #f59e0b; padding:9px 11px; border-radius:8px; margin-bottom:9px; font-size:12px; color:#fde68a;"><b>تضادهای تشخیصی بین متخصصان و جمع‌بندی داور:</b><br/>${conflicts.map(c => "• " + escHtml(c)).join("<br/>")}</div>` : ""}
         <p style="font-size:12px;"><b>احتمالات و تشخیص‌های افتراقی:</b><br/>${(data.consensus_differentials || []).map((d, i) => `${i + 1}. ` + escHtml(d)).join("<br/>")}</p>
         <p style="font-size:12px; color:#fca5a5;"><b>هشدارهای فوری (Red Flags):</b><br/>${(data.aggregated_red_flags || []).map(r => "• " + escHtml(r)).join("<br/>")}</p>
         ${potentialMeds.length ? `<p style="font-size:12px; color:#5eead4;"><b>داروهای احتمالی (صرفاً جهت بررسی و تأیید پزشک):</b><br/>${potentialMeds.map(m => "• " + escHtml(m)).join("<br/>")}</p>` : ""}
         <p style="font-size:12px;"><b>بررسی دارویی و تداخلات:</b> ${escHtml(data.drug_interaction_notice)}</p>
         ${allWorkup.length ? `<p style="font-size:12px;"><b>آزمایش‌ها و تصویربرداری پیشنهادی:</b><br/>${allWorkup.map(w => "• " + escHtml(w)).join("<br/>")}</p>` : ""}
         ${allQuestions.length ? `<p style="font-size:12px;"><b>سوالات تکمیلی شرح حال:</b><br/>${allQuestions.map(q => "• " + escHtml(q)).join("<br/>")}</p>` : ""}
-        <h3 style="font-size:12px; color:var(--accent); margin-top:10px;">گزارش ۳ مرحله‌ای مدل‌ها:</h3>
+        <h3 style="font-size:12px; color:var(--accent); margin-top:10px;">گزارش ایجنت‌های تخصصی روی RAG:</h3>
         ${opinionsHtml}
         <h3 style="font-size:12px; color:var(--accent); margin-top:10px;">شواهد بازیابی‌شده از RAG (${(data.retrieved_evidence || []).length} سند):</h3>
         ${evidenceHtml}

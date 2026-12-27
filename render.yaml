@@ -23,8 +23,10 @@ services:
       - key: MODEL_1_NAME
         value: gemini-3.5-flash-lite
       - key: MODEL_2_NAME
-        value: gemini-3.5-flash-lite
+        value: gemini-3.6-flash
       - key: MODEL_3_NAME
+        value: gemini-3.1-flash-lite
+      - key: MODEL_4_NAME
         value: gemini-3.5-flash-lite
       - key: FALLBACK_MODELS
-        value: gemini-3.8-flash,gemma-4-31b-it
+        value: gemini-3.5-flash-lite,gemini-3.1-flash-lite

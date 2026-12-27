@@ -357,39 +357,28 @@ class ClinicalAIService:
         conclusion = str(raw.get("clinical_conclusion") or "").strip()
         return opinion, drug_notice, potential_meds, conclusion
 
-    async def _cloud_quality_reviewer(
+    async def _cloud_second_opinion(
         self,
         intake: PatientIntake,
         evidence: list[EvidenceCitation],
-        assistant_opinion: ModelClinicalOpinion,
-        draft_medications: list[str] | None = None,
-        draft_conclusion: str = "",
-    ) -> tuple[ModelClinicalOpinion, list[str], str]:
-        """Stage 3 (Cloud): Independent Medical Quality & Safety Reviewer."""
+    ) -> ModelClinicalOpinion:
+        """Stage 2B (Cloud): Independent Second-Opinion Clinical Specialist grounded in RAG evidence."""
         settings = get_settings()
         valid_ids = {e.chunk_id for e in evidence}
         system_prompt = (
-            "You are Stage 3: Independent Medical Quality & Safety Reviewer auditing Stage 2's draft clinical output.\n"
-            "Check whether:\n"
-            "1. Any critical life-threatening differential (ACS, aortic dissection, PE, stroke, sepsis, surgical acute abdomen) was missed.\n"
-            "2. All claims align strictly with the retrieved evidence chunks.\n"
-            "3. Immediate triage / red-flag actions are clearly highlighted.\n"
-            "4. Candidate medications do not conflict with patient allergies, current drugs, or acute red flags.\n"
+            "You are an Independent Second-Opinion Clinical Specialist reviewing the same patient and RAG evidence.\n"
+            "Do NOT assume a single obvious diagnosis prematurely; actively check alternative high-risk differentials, "
+            "atypical presentations, and missed red flags grounded ONLY in the retrieved evidence.\n"
             "Return STRICT JSON with keys:\n"
-            '- "differential_diagnoses": verified/refined list of top differentials in Persian (+ English).\n'
-            '- "recommended_questions": list of 2-3 high-priority safety/diagnostic questions in Persian.\n'
-            '- "recommended_workup": list of essential immediate workup items in Persian.\n'
-            '- "red_flags": list of verified urgent red flags in Persian.\n'
-            '- "potential_medications": verified/refined list of candidate medications/classes in Persian (+ English) with safety notes for the physician.\n'
-            '- "clinical_conclusion": verified/refined 2-4 sentence Persian clinical conclusion for the physician.\n'
-            '- "cited_chunk_ids": list of exact chunk_id strings verified from the evidence.\n'
-            '- "summary": concise Persian audit summary confirming citation grounding and clinical safety.'
+            '- "differential_diagnoses": list of 3-5 prioritized differentials in Persian (+ English term).\n'
+            '- "recommended_questions": list of 2-4 targeted clinical history questions in Persian.\n'
+            '- "recommended_workup": list of 2-4 essential diagnostic tests/imaging in Persian.\n'
+            '- "red_flags": list of urgent red flags in Persian.\n'
+            '- "cited_chunk_ids": list of exact chunk_id strings from the provided evidence.\n'
+            '- "summary": concise Persian second-opinion clinical synthesis mentioning cited evidence.'
         )
         user_prompt = (
             f"PATIENT CASE:\n{self._format_patient_context(intake)}\n\n"
-            f"STAGE 2 DRAFT OPINION:\n{assistant_opinion.model_dump_json(indent=2)}\n\n"
-            f"STAGE 2 CANDIDATE MEDICATIONS:\n{json.dumps(draft_medications or [], ensure_ascii=False)}\n\n"
-            f"STAGE 2 CONCLUSION:\n{draft_conclusion}\n\n"
             f"RETRIEVED RAG EVIDENCE:\n{self._format_evidence_context(evidence)}"
         )
         raw = await self._call_openai_json(
@@ -399,19 +388,84 @@ class ClinicalAIService:
         if not cited and evidence:
             cited = [e.chunk_id for e in evidence[:3]]
 
-        opinion = ModelClinicalOpinion(
+        return ModelClinicalOpinion(
             model_name=settings.model_3_name,
+            role="Second Opinion Clinical Specialist",
+            differential_diagnoses=_coerce_str_list(raw.get("differential_diagnoses")) or ["نیازمند بررسی بیشتر بالینی"],
+            recommended_questions=_coerce_str_list(raw.get("recommended_questions")),
+            recommended_workup=_coerce_str_list(raw.get("recommended_workup")),
+            red_flags=_coerce_str_list(raw.get("red_flags")),
+            cited_chunk_ids=cited,
+            summary=str(raw.get("summary") or "ارزیابی مستقل دوم مبتنی بر شواهد RAG انجام شد."),
+        )
+
+    async def _cloud_quality_reviewer(
+        self,
+        intake: PatientIntake,
+        evidence: list[EvidenceCitation],
+        assistant_opinion: ModelClinicalOpinion,
+        second_opinion: ModelClinicalOpinion | None = None,
+        draft_medications: list[str] | None = None,
+        draft_conclusion: str = "",
+    ) -> tuple[ModelClinicalOpinion, list[str], str, list[str]]:
+        """Stage 4 (Cloud): Independent Medical Quality, Safety & Conflict Auditor."""
+        settings = get_settings()
+        reviewer_model = settings.model_4_name.strip() or settings.model_3_name
+        valid_ids = {e.chunk_id for e in evidence}
+        system_prompt = (
+            "You are Stage 4: Independent Medical Quality, Safety & Conflict Auditor.\n"
+            "You receive TWO independent specialist opinions grounded in the same RAG evidence.\n"
+            "Check whether:\n"
+            "1. The two specialists disagree on top differential priority, workup urgency, or medication safety. "
+            "Explicitly list every meaningful disagreement AND how you resolve it in 'diagnostic_conflicts' (in Persian).\n"
+            "2. Any critical life-threatening differential (ACS, aortic dissection, PE, stroke, sepsis, surgical acute abdomen) was missed.\n"
+            "3. All claims align strictly with the retrieved evidence chunks.\n"
+            "4. Candidate medications do not conflict with patient allergies, current drugs, or acute red flags.\n"
+            "Return STRICT JSON with keys:\n"
+            '- "differential_diagnoses": verified/refined list of top differentials in Persian (+ English).\n'
+            '- "diagnostic_conflicts": list of 1-4 concise Persian statements describing any disagreement between Specialist A and Specialist B and the clinical resolution (or stating consensus if fully aligned).\n'
+            '- "recommended_questions": list of 2-3 high-priority safety/diagnostic questions in Persian.\n'
+            '- "recommended_workup": list of essential immediate workup items in Persian.\n'
+            '- "red_flags": list of verified urgent red flags in Persian.\n'
+            '- "potential_medications": verified/refined list of candidate medications/classes in Persian (+ English) with safety notes for the physician.\n'
+            '- "clinical_conclusion": verified/refined 2-4 sentence Persian clinical conclusion resolving any conflicts for the physician.\n'
+            '- "cited_chunk_ids": list of exact chunk_id strings verified from the evidence.\n'
+            '- "summary": concise Persian audit summary confirming citation grounding, conflict resolution, and clinical safety.'
+        )
+        second_block = (
+            f"SPECIALIST B (SECOND OPINION):\n{second_opinion.model_dump_json(indent=2)}\n\n"
+            if second_opinion is not None
+            else ""
+        )
+        user_prompt = (
+            f"PATIENT CASE:\n{self._format_patient_context(intake)}\n\n"
+            f"SPECIALIST A (EVIDENCE ASSISTANT):\n{assistant_opinion.model_dump_json(indent=2)}\n\n"
+            f"{second_block}"
+            f"STAGE 2 CANDIDATE MEDICATIONS:\n{json.dumps(draft_medications or [], ensure_ascii=False)}\n\n"
+            f"STAGE 2 CONCLUSION:\n{draft_conclusion}\n\n"
+            f"RETRIEVED RAG EVIDENCE:\n{self._format_evidence_context(evidence)}"
+        )
+        raw = await self._call_openai_json(
+            reviewer_model, system_prompt, user_prompt, max_tokens=1800
+        )
+        cited = [cid for cid in raw.get("cited_chunk_ids", []) if cid in valid_ids]
+        if not cited and evidence:
+            cited = [e.chunk_id for e in evidence[:3]]
+
+        opinion = ModelClinicalOpinion(
+            model_name=reviewer_model,
             role="Medical Quality Reviewer",
             differential_diagnoses=_coerce_str_list(raw.get("differential_diagnoses")) or assistant_opinion.differential_diagnoses,
             recommended_questions=_coerce_str_list(raw.get("recommended_questions")),
             recommended_workup=_coerce_str_list(raw.get("recommended_workup")),
             red_flags=_coerce_str_list(raw.get("red_flags")),
             cited_chunk_ids=cited,
-            summary=str(raw.get("summary") or "ممیزی کیفیت و ایمنی استنادها انجام شد."),
+            summary=str(raw.get("summary") or "ممیزی کیفیت، تضاد نظرها و ایمنی استنادها انجام شد."),
         )
         reviewed_meds = _coerce_str_list(raw.get("potential_medications"))
         reviewed_conclusion = str(raw.get("clinical_conclusion") or "").strip()
-        return opinion, reviewed_meds, reviewed_conclusion
+        conflicts = _coerce_str_list(raw.get("diagnostic_conflicts"))
+        return opinion, reviewed_meds, reviewed_conclusion, conflicts
 
     async def _run_model_role(
         self,
@@ -554,6 +608,7 @@ class ClinicalAIService:
         cloud_drug_notice = ""
         cloud_meds: list[str] = []
         cloud_conclusion = ""
+        cloud_conflicts: list[str] = []
 
         if self._use_cloud():
             try:
@@ -568,20 +623,37 @@ class ClinicalAIService:
                     cited_chunk_ids=[e.chunk_id for e in evidence[:3]],
                     summary=str(extracted.get("summary_fa") or "اطلاعات بالینی استخراج و به کوئری دوزبانه ترجمه شد."),
                 )
-                assistant_op, cloud_drug_notice, draft_meds, draft_conc = await self._cloud_evidence_assistant(
-                    intake, evidence
+                primary_res, second_res = await asyncio.gather(
+                    self._cloud_evidence_assistant(intake, evidence),
+                    self._cloud_second_opinion(intake, evidence),
+                    return_exceptions=True,
                 )
+                if isinstance(primary_res, Exception):
+                    raise primary_res
+                assistant_op, cloud_drug_notice, draft_meds, draft_conc = primary_res
+                second_op: ModelClinicalOpinion | None = None
+                if isinstance(second_res, Exception):
+                    logger.warning("Second opinion specialist failed (%s); continuing with primary + auditor.", second_res)
+                    second_op = await self._run_model_role(
+                        settings.model_3_name, "Second Opinion Clinical Specialist", intake, evidence
+                    )
+                else:
+                    second_op = second_res
+
                 try:
-                    reviewer_op, reviewed_meds, reviewed_conc = await self._cloud_quality_reviewer(
-                        intake, evidence, assistant_op, draft_meds, draft_conc
+                    reviewer_op, reviewed_meds, reviewed_conc, cloud_conflicts = await self._cloud_quality_reviewer(
+                        intake, evidence, assistant_op, second_op, draft_meds, draft_conc
                     )
                 except Exception as rev_exc:
-                    logger.warning("Stage 3 cloud reviewer failed (%s); keeping Stage 1+2 and using local reviewer fallback.", rev_exc)
+                    logger.warning("Cloud conflict auditor failed (%s); keeping specialist opinions and using local reviewer fallback.", rev_exc)
                     reviewer_op = await self._run_model_role(
-                        settings.model_3_name, "Medical Quality Reviewer", intake, evidence
+                        settings.model_4_name.strip() or settings.model_3_name,
+                        "Medical Quality Reviewer",
+                        intake,
+                        evidence,
                     )
                     reviewed_meds, reviewed_conc = [], ""
-                opinions = [extractor_op, assistant_op, reviewer_op]
+                opinions = [extractor_op, assistant_op, second_op, reviewer_op]
                 cloud_meds = reviewed_meds or draft_meds
                 cloud_conclusion = reviewed_conc or draft_conc
             except Exception as exc:
@@ -608,11 +680,17 @@ class ClinicalAIService:
             extractor_op = await self._run_model_role(
                 settings.model_1_name, "Medical Information Extractor", intake, evidence
             )
-            assistant_op, reviewer_op = await asyncio.gather(
+            assistant_op, second_op, reviewer_op = await asyncio.gather(
                 self._run_model_role(settings.model_2_name, "Medical Evidence Assistant", intake, evidence),
-                self._run_model_role(settings.model_3_name, "Medical Quality Reviewer", intake, evidence),
+                self._run_model_role(settings.model_3_name, "Second Opinion Clinical Specialist", intake, evidence),
+                self._run_model_role(
+                    settings.model_4_name.strip() or settings.model_3_name,
+                    "Medical Quality Reviewer",
+                    intake,
+                    evidence,
+                ),
             )
-            opinions = [extractor_op, assistant_op, reviewer_op]
+            opinions = [extractor_op, assistant_op, second_op, reviewer_op]
 
         all_red_flags: list[str] = []
         for op in opinions:
@@ -636,6 +714,7 @@ class ClinicalAIService:
             retrieved_evidence=evidence,
             model_opinions=opinions,
             consensus_differentials=consensus,
+            diagnostic_conflicts=cloud_conflicts,
             aggregated_red_flags=list(dict.fromkeys(all_red_flags)),
             drug_interaction_notice=meds_notice,
             potential_medications=potential_meds,

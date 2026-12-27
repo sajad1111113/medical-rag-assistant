@@ -159,7 +159,7 @@ def test_api_end_to_end_pre_visit_report() -> None:
     assert report_resp.status_code == 200
     data = report_resp.json()
     assert "تصمیم نهایی با پزشک است" in data["clinical_disclaimer"]
-    assert len(data["model_opinions"]) == 3
+    assert len(data["model_opinions"]) == 4
     assert len(data["retrieved_evidence"]) >= 2
     assert "losartan 50mg" in data["drug_interaction_notice"]
 
@@ -339,13 +339,25 @@ async def test_cloud_tri_model_clinical_ai_with_mocked_openai(monkeypatch) -> No
                 "cited_chunk_ids": [c.chunk_id for c in ingestion.chunks[:2]] + ["FAKE-UNGROUNDED-ID"],
                 "summary": "مبتنی بر منابع هاریسون و کتاب قلب.",
             }
+        if "Second-Opinion" in system_prompt:
+            return {
+                "differential_diagnoses": ["آنفارکتوس میوکارد (MI)", "دیسکسیون آئورت (Aortic Dissection)"],
+                "recommended_questions": ["آیا درد به پشت یا بین دو کتف تیر می‌کشد؟"],
+                "recommended_workup": ["CT آنژیوگرافی آئورت در صورت شک به دیسکسیون"],
+                "red_flags": ["اختلاف فشار خون دو دست"],
+                "cited_chunk_ids": [c.chunk_id for c in ingestion.chunks[:1]],
+                "summary": "نظر دوم مستقل بر رد دیسکسیون آئورت در کنار ACS تأکید دارد.",
+            }
         return {
             "differential_diagnoses": ["سندرم حاد کرونری (Acute Coronary Syndrome)"],
+            "diagnostic_conflicts": [
+                "متخصص اول بر ACS تمرکز داشت و متخصص دوم دیسکسیون آئورت را نیز در اولویت بالا قرار داد؛ هر دو با ECG و بررسی بالینی فوری پوشش داده می‌شوند."
+            ],
             "recommended_questions": ["آیا تنگی نفس یا تعریق سرد وجود دارد؟"],
             "recommended_workup": ["ECG فوری در ۱۰ دقیقه اول"],
             "red_flags": ["رد فوری STEMI/NSTEMI"],
             "cited_chunk_ids": [c.chunk_id for c in ingestion.chunks[:1]],
-            "summary": "ممیزی ایمنی و استنادها تأیید شد.",
+            "summary": "ممیزی ایمنی، تضاد نظرها و استنادها تأیید شد.",
         }
 
     monkeypatch.setattr(service, "_call_openai_json", fake_openai_json)
@@ -360,9 +372,11 @@ async def test_cloud_tri_model_clinical_ai_with_mocked_openai(monkeypatch) -> No
             current_medications=["aspirin 80mg", "losartan 50mg"],
         )
     )
-    assert len(report.model_opinions) == 3
+    assert len(report.model_opinions) == 4
     assert report.model_opinions[1].role == "Medical Evidence Assistant"
-    assert report.model_opinions[2].role == "Medical Quality Reviewer"
+    assert report.model_opinions[2].role == "Second Opinion Clinical Specialist"
+    assert report.model_opinions[3].role == "Medical Quality Reviewer"
+    assert len(report.diagnostic_conflicts) == 1
     assert "FAKE-UNGROUNDED-ID" not in report.model_opinions[1].cited_chunk_ids
     assert "سندرم حاد کرونری" in report.consensus_differentials[0]
     assert "لوزارتان" in report.drug_interaction_notice

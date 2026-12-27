@@ -716,6 +716,7 @@ def render_physician_report_html(
       <h2>نتیجه‌گیری بالینی و جمع‌بندی نهایی برای پزشک</h2>
     </div>
     <p class="conclusion-text"><bdi>{_esc(conclusion_text)}</bdi></p>
+    {"".join(f'<div style="margin-top:6px; padding:6px 8px; background:#fffbeb; border:1px solid #fcd34d; border-right:3px solid #d97706; border-radius:4px; font-size:8.6pt; color:#92400e;"><strong>تضادهای تشخیصی و رأی داور:</strong> <bdi>{_esc(c)}</bdi></div>' for c in (report.diagnostic_conflicts or []))}
   </section>
 
   <!-- Section 6: Potential Medications & Drug Interactions -->
