@@ -12,254 +12,62 @@
       }
     }
   </script>
-  <style>
-    :root {
-      --bg: #080e1a;
-      --panel: #0f172a;
-      --panel-2: #16223b;
-      --border: #1e3154;
-      --text: #e6edf7;
-      --muted: #93a4c3;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Tahoma, "Segoe UI", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      height: 100vh;
-      overflow: hidden;
-    }
-    @media (max-width: 1024px) {
-      body { grid-template-columns: 1fr; height: auto; overflow: auto; }
-    }
-    .viewer-pane {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      border-left: 1px solid var(--border);
-      background: radial-gradient(circle at 50% 42%, #152544 0%, #080e1a 78%);
-      min-height: 0;
-    }
-    .viewer-header {
-      padding: 10px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.94);
-    }
-    .viewer-header h1 { font-size: 14px; margin: 0; color: var(--accent); }
-    .sub-toolbar {
-      padding: 7px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(11, 18, 32, 0.85);
-    }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
-    .toolbar-label { font-size: 11px; color: var(--muted); margin-left: 4px; }
-    button {
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: #172440;
-      color: var(--text);
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 11px;
-      font-family: inherit;
-      transition: border-color 0.15s, background 0.15s;
-    }
-    button:hover { border-color: var(--accent); background: #1e3157; }
-    button.active {
-      background: #0369a1;
-      border-color: var(--accent);
-      color: #fff;
-      font-weight: bold;
-    }
-    button.primary {
-      background: linear-gradient(135deg, #0284c7, #0369a1);
-      border-color: #38bdf8;
-      font-weight: bold;
-      width: 100%;
-      padding: 10px;
-      font-size: 13px;
-    }
-    button.pdf-btn {
-      background: linear-gradient(135deg, #0d9488, #0f766e);
-      border-color: #2dd4bf;
-      color: #ffffff;
-      font-weight: bold;
-      padding: 9px 12px;
-      font-size: 12px;
-    }
-    button.pdf-btn:hover {
-      background: linear-gradient(135deg, #14b8a6, #0d9488);
-      border-color: #5eead4;
-    }
-    .action-row {
-      display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 8px;
-      margin-top: 2px;
-    }
-    #canvas-wrap {
-      flex: 1;
-      min-height: 460px;
-      position: relative;
-      overflow: hidden;
-    }
-    #loading-badge {
-      position: absolute;
-      top: 50%; left: 50%;
-      transform: translate(-50%, -50%);
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid var(--accent);
-      padding: 12px 18px;
-      border-radius: 10px;
-      font-size: 13px;
-      z-index: 5;
-    }
-    #tooltip {
-      position: absolute;
-      pointer-events: none;
-      background: rgba(8, 14, 26, 0.94);
-      backdrop-filter: blur(8px);
-      border: 1px solid var(--accent);
-      padding: 8px 12px;
-      border-radius: 9px;
-      font-size: 12px;
-      display: none;
-      z-index: 12;
-      max-width: 270px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
-    }
-    .tooltip-region { color: var(--accent); font-weight: bold; font-size: 13px; }
-    .tooltip-en { color: var(--muted); font-size: 11px; margin-top: 2px; }
-    .tooltip-hint { color: #cbd5e1; font-size: 10px; margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 4px; }
-    .hud-badge {
-      position: absolute;
-      bottom: 12px; right: 12px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 11px;
-      color: var(--muted);
-      pointer-events: none;
-    }
-    .side-pane {
-      padding: 14px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      min-height: 0;
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 11px;
-      padding: 12px 14px;
-    }
-    .card h2 {
-      font-size: 13px;
-      margin: 0 0 9px 0;
-      color: var(--accent);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .count-pill {
-      background: var(--accent-soft);
-      border: 1px solid rgba(56,189,248,0.35);
-      color: var(--accent);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-    }
-    label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
-    input, select, textarea {
-      width: 100%;
-      background: #080e1a;
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 7px;
-      padding: 7px 9px;
-      margin-bottom: 8px;
-      font-family: inherit;
-      font-size: 12px;
-    }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .dir-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-    .dir-list {
-      max-height: 165px;
-      overflow-y: auto;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 5px;
-      padding-left: 2px;
-    }
-    @media (max-width: 1280px) { .dir-list { grid-template-columns: 1fr; } }
-    .dir-item {
-      text-align: right;
-      background: #0b1324;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 6px 8px;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-    .dir-item:hover { border-color: var(--accent); background: #14223d; }
-    .dir-item.selected { border-color: #ef4444; background: rgba(239, 68, 68, 0.13); }
-    .dir-item-fa { font-size: 11px; font-weight: bold; color: var(--text); display: block; }
-    .dir-item-en { font-size: 10px; color: var(--muted); display: block; }
-    .selected-chip {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: var(--panel-2);
-      border: 1px solid #2b3f6b;
-      padding: 7px 10px;
-      border-radius: 8px;
-      margin-bottom: 6px;
-      font-size: 12px;
-    }
-    .severity-dot {
-      width: 9px; height: 9px;
-      border-radius: 50%;
-      display: inline-block;
-      margin-left: 6px;
-    }
-    .evidence-item {
-      background: #0b1324;
-      border-right: 3px solid var(--accent);
-      padding: 9px;
-      border-radius: 6px;
-      margin-bottom: 7px;
-      font-size: 12px;
-      line-height: 1.55;
-    }
-    .disclaimer {
-      font-size: 11px;
-      color: #fbbf24;
-      background: rgba(251, 191, 36, 0.08);
-      border: 1px solid rgba(251, 191, 36, 0.3);
-      padding: 8px 10px;
-      border-radius: 8px;
-      margin-bottom: 8px;
-    }
-  </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef3f6;--panel:#fff;--panel-2:#f4f8fa;--border:#d9e3ea;--text:#10283a;--muted:#587084;--accent:#08756f;--accent-soft:#e0f2f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.7;background:var(--bg);color:var(--text);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(400px,1fr);height:100vh;height:100dvh;overflow:hidden}
+.viewer-pane{display:flex;flex-direction:column;min-height:0;margin:12px;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1c4a5e,#0a1c29 75%);--panel:#10293a;--border:#ffffff22;--text:#eaf6f8;--muted:#a3bfcb;--accent:#5fe0d2;color:var(--text)}
+.viewer-header,.sub-toolbar{padding:10px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.viewer-header h1{font-size:15px;margin:0;font-weight:800}
+.sub-toolbar{padding-block:0 10px;border-bottom:1px solid var(--border)}
+.btn-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.toolbar-label{font-size:11px;color:var(--muted);margin-left:4px}
+button{font-family:inherit;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:6px 12px;border-radius:10px;transition:.15s}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.viewer-pane button{background:#ffffff0d}
+.viewer-pane button.active{background:var(--accent);color:#052a2c;font-weight:700}
+#canvas-wrap{flex:1;min-height:420px;position:relative;overflow:hidden}
+#loading-badge,#tooltip,.hud-badge{position:absolute;background:#0a1c29ee;border:1px solid var(--border);border-radius:12px;font-size:12px;padding:8px 12px}
+#loading-badge{top:50%;left:50%;transform:translate(-50%,-50%);z-index:5}
+#tooltip{display:none;pointer-events:none;z-index:12;max-width:270px}
+.tooltip-region{color:var(--accent);font-weight:700;font-size:13px}
+.tooltip-en,.tooltip-hint{color:var(--muted);font-size:11px}
+.hud-badge{bottom:12px;right:12px;color:var(--muted);pointer-events:none}
+.side-pane{padding:12px 4px 12px 14px;overflow-y:auto;min-height:0;display:flex;flex-direction:column;gap:12px}
+.steps{position:sticky;top:-12px;z-index:3;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:5px;background:var(--panel);border:1px solid var(--border);border-radius:16px;flex:none}
+.steps button{border:0;padding:9px;font-size:13px}
+.steps button.active{background:var(--accent);color:#fff;font-weight:700}
+.side-pane>.card:not(.on),.side-pane>.next:not(.on),.side-pane>.empty:not(.on){display:none!important}
+.card{flex:none;background:var(--panel);border:1px solid var(--border);border-radius:18px;padding:18px}
+.card h2{font-size:15px;font-weight:800;margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.count-pill{background:var(--accent-soft);color:var(--accent);padding:1px 10px;border-radius:99px;font-size:11px}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 11px;margin-bottom:12px;font-family:inherit;font-size:13px}
+textarea{min-height:90px;resize:vertical}
+input[type=range]{accent-color:var(--accent);padding:0}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dir-tabs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.dir-tabs button.active,button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.dir-list{max-height:260px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.dir-item{text-align:right;background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:7px 10px;cursor:pointer}
+.dir-item:hover{border-color:var(--accent)}
+.dir-item.selected{border-color:#d9363e;background:#fdecec}
+.dir-item-fa{font-size:12px;font-weight:700;display:block}
+.dir-item-en{font-size:10px;color:var(--muted);display:block}
+.selected-chip{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--border);padding:8px 12px;border-radius:12px;margin-bottom:6px;color:var(--text)}
+.severity-dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-left:6px}
+.action-row{display:grid;grid-template-columns:1.4fr 1fr;gap:8px}
+.action-row button,.next{padding:12px;font-size:13px}
+button.pdf-btn{border-color:var(--accent);color:var(--accent);font-weight:700}
+.next{flex:none}
+.empty{text-align:center;color:var(--muted);padding:40px 20px}
+.evidence-item{background:var(--panel-2);border:1px solid var(--border);padding:12px;border-radius:12px;margin-bottom:8px;font-size:13px;line-height:1.9}
+.disclaimer{font-size:12px;color:#854d0e;background:#fef6dc;border:1px solid #f1d78a;padding:10px 12px;border-radius:12px;margin-bottom:10px}
+@media(max-width:1024px){body{display:block;height:auto;overflow:auto}.side-pane{overflow:visible;padding:0 12px 12px}.steps{top:0}#canvas-wrap{height:60vh;flex:none}.hud-badge{display:none}}
+@media(max-width:520px){.row-2,.action-row{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
   <div class="viewer-pane">
@@ -295,7 +103,7 @@
   <div class="side-pane">
     <div class="card">
       <h2>
-        <span>۱. دایرکتوری نواحی آناتومیک دقیق</span>
+        <span>انتخاب ناحیه</span>
         <span class="count-pill" id="dir-count">60 ناحیه</span>
       </h2>
       <div class="dir-tabs" id="dir-tabs"></div>
@@ -305,7 +113,7 @@
 
     <div class="card">
       <h2>
-        <span>۲. نواحی انتخاب‌شده بیمار</span>
+        <span>نواحی انتخاب‌شده</span>
         <span class="count-pill" id="sel-count">0 انتخاب</span>
       </h2>
       <div class="row-2" style="margin-bottom:6px;">
@@ -332,7 +140,7 @@
     </div>
 
     <div class="card">
-      <h2>۳. شرح حال بیمار (بدون اطلاعات هویتی)</h2>
+      <h2>شرح حال (بدون اطلاعات هویتی)</h2>
       <div class="row-2">
         <div>
           <label>سن</label>
@@ -363,14 +171,14 @@
       <label>داروهای فعلی (با کاما جدا کنید)</label>
       <input type="text" id="meds" value="aspirin 80mg, losartan 50mg" />
       <div class="action-row">
-        <button class="primary" id="btn-submit">تحلیل ۳ مدله + بازیابی شواهد از RAG</button>
+        <button class="primary" id="btn-submit">تحلیل و تهیه گزارش</button>
         <button class="pdf-btn" id="btn-pdf-direct">خروجی PDF مرتب برای پزشک</button>
       </div>
     </div>
 
     <div class="card" id="result-card" style="display:none;">
       <h2>
-        <span>۴. گزارش پیش‌ویزیت و مستندات علمی</span>
+        <span>گزارش پیش‌ویزیت</span>
         <button class="pdf-btn" id="btn-download-pdf" style="padding:5px 10px; font-size:11px; display:none;">دانلود PDF راست‌چین پزشک</button>
       </h2>
       <div id="result-body"></div>
@@ -1207,7 +1015,7 @@
         (data.model_opinions || []).flatMap(op => op.recommended_questions || [])
       ));
       const opinionsHtml = (data.model_opinions || []).map(op =>
-        `<div style="font-size:11px; padding:6px 8px; background:#0b1324; border:1px solid var(--border); border-radius:6px; margin-bottom:5px;">
+        `<div style="font-size:11px; padding:6px 8px; background:var(--panel-2); border:1px solid var(--border); border-radius:6px; margin-bottom:5px;">
           <b style="color:var(--accent);">${escHtml(op.role)}</b> <span style="color:var(--muted);">(${escHtml(op.model_name)})</span>: ${escHtml(op.summary)}
         </div>`
       ).join("");
@@ -1217,10 +1025,10 @@
       body.innerHTML = `
         <div class="disclaimer">${escHtml(data.clinical_disclaimer)}</div>
         ${data.clinical_conclusion ? `<div style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.35); border-right:4px solid var(--accent); padding:9px 11px; border-radius:8px; margin-bottom:9px; font-size:12px;"><b>نتیجه‌گیری بالینی:</b><br/>${escHtml(data.clinical_conclusion)}</div>` : ""}
-        ${conflicts.length ? `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-right:4px solid #f59e0b; padding:9px 11px; border-radius:8px; margin-bottom:9px; font-size:12px; color:#fde68a;"><b>تضادهای تشخیصی بین متخصصان و جمع‌بندی داور:</b><br/>${conflicts.map(c => "• " + escHtml(c)).join("<br/>")}</div>` : ""}
+        ${conflicts.length ? `<div style="background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.4); border-right:4px solid #f59e0b; padding:9px 11px; border-radius:8px; margin-bottom:9px; font-size:12px; color:#854d0e;"><b>تضادهای تشخیصی بین متخصصان و جمع‌بندی داور:</b><br/>${conflicts.map(c => "• " + escHtml(c)).join("<br/>")}</div>` : ""}
         <p style="font-size:12px;"><b>احتمالات و تشخیص‌های افتراقی:</b><br/>${(data.consensus_differentials || []).map((d, i) => `${i + 1}. ` + escHtml(d)).join("<br/>")}</p>
-        <p style="font-size:12px; color:#fca5a5;"><b>هشدارهای فوری (Red Flags):</b><br/>${(data.aggregated_red_flags || []).map(r => "• " + escHtml(r)).join("<br/>")}</p>
-        ${potentialMeds.length ? `<p style="font-size:12px; color:#5eead4;"><b>داروهای احتمالی (صرفاً جهت بررسی و تأیید پزشک):</b><br/>${potentialMeds.map(m => "• " + escHtml(m)).join("<br/>")}</p>` : ""}
+        <p style="font-size:12px; color:#b91c1c;"><b>هشدارهای فوری (Red Flags):</b><br/>${(data.aggregated_red_flags || []).map(r => "• " + escHtml(r)).join("<br/>")}</p>
+        ${potentialMeds.length ? `<p style="font-size:12px; color:#0f766e;"><b>داروهای احتمالی (صرفاً جهت بررسی و تأیید پزشک):</b><br/>${potentialMeds.map(m => "• " + escHtml(m)).join("<br/>")}</p>` : ""}
         <p style="font-size:12px;"><b>بررسی دارویی و تداخلات:</b> ${escHtml(data.drug_interaction_notice)}</p>
         ${allWorkup.length ? `<p style="font-size:12px;"><b>آزمایش‌ها و تصویربرداری پیشنهادی:</b><br/>${allWorkup.map(w => "• " + escHtml(w)).join("<br/>")}</p>` : ""}
         ${allQuestions.length ? `<p style="font-size:12px;"><b>سوالات تکمیلی شرح حال:</b><br/>${allQuestions.map(q => "• " + escHtml(q)).join("<br/>")}</p>` : ""}
@@ -1237,7 +1045,7 @@
       const dlBtn = document.getElementById("btn-download-pdf");
       card.style.display = "block";
       dlBtn.style.display = "none";
-      body.innerHTML = "در حال بازیابی شواهد از پایگاه دانش RAG و تحلیل ۳ مدل...";
+      body.innerHTML = "در حال بازیابی شواهد از پایگاه دانش RAG و تحلیل تیم چندایجنته...";
 
       const intake = buildIntakePayload();
       const res = await fetch("/api/v1/clinical/pre-visit-report", {
@@ -1297,7 +1105,7 @@
         await runClinicalAnalysis();
       } catch (err) {
         document.getElementById("result-card").style.display = "block";
-        document.getElementById("result-body").innerHTML = `<div style="color:#ef4444;">خطا: ${err.message}</div>`;
+        document.getElementById("result-body").innerHTML = `<div style="color:#b91c1c;">خطا: ${escHtml(err.message)}</div>`;
       }
     };
 
@@ -1310,7 +1118,8 @@
         await downloadPhysicianPdf(true);
       } catch (err) {
         document.getElementById("result-card").style.display = "block";
-        document.getElementById("result-body").innerHTML = `<div style="color:#ef4444;">خطا: ${err.message}</div>`;
+        document.getElementById("result-body").innerHTML = `<div style="color:#b91c1c;">خطا: ${escHtml(err.message)}</div>`;
+        if (window.__showWizardStep) window.__showWizardStep(2);
       } finally {
         btn.disabled = false;
         btn.textContent = oldText;
@@ -1340,5 +1149,22 @@
     loadAnatomyCatalog();
     animate();
   </script>
+<script>
+(()=>{const p=document.querySelector('.side-pane'),c=[...p.querySelectorAll(':scope>.card')];
+const nav=document.createElement('nav');nav.className='steps';
+nav.innerHTML=['محل درد','شرح حال','گزارش'].map(t=>`<button type="button">${t}</button>`).join('');
+const next=Object.assign(document.createElement('button'),{className:'primary next',type:'button',textContent:'ادامه: ثبت شرح حال'});
+const empty=Object.assign(document.createElement('div'),{className:'card empty',textContent:'هنوز گزارشی ساخته نشده. در مرحله‌ی «شرح حال» دکمه‌ی «تحلیل و تهیه گزارش» را بزنید.'});
+p.prepend(nav);c[1].after(next);p.append(empty);
+const groups=[[c[0],c[1],next],[c[2]],[c[3]]];let cur=0;
+const show=i=>{cur=i;groups.flat().forEach(e=>e.classList.toggle('on',groups[i].includes(e)));
+empty.classList.toggle('on',i===2&&c[3].style.display==='none');
+[...nav.children].forEach((b,j)=>b.classList.toggle('active',i===j));p.scrollTop=0};
+window.__showWizardStep=show;
+[...nav.children].forEach((b,i)=>b.onclick=()=>show(i));next.onclick=()=>show(1);
+document.getElementById('btn-submit').addEventListener('click',()=>show(2));
+new MutationObserver(()=>show(c[3].style.display==='none'?cur:2)).observe(c[3],{attributes:true,attributeFilter:['style']});
+show(0)})();
+</script>
 </body>
 </html>

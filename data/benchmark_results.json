@@ -1,0 +1,334 @@
+[
+  {
+    "case_id": "USMLE-2",
+    "ground_truth": "Cholesterol embolization",
+    "elapsed_s": 83.1,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "بیماری کلیوی آتروآمبولیک / کریستال کلسترول (Cholesterol Atheroembolic Renal Disease)",
+      "نفروپاتی ناشی از ماده حاجب (Contrast-Induced Nephropathy)",
+      "نفریت اینترستیشیال حاد ناشی از دارو (Drug-Induced Acute Interstitial Nephritis)"
+    ],
+    "conflicts": [
+      "متخصص الف و ب در اولویت‌بندی تشخیصی توافق دارند که سندرم آمبولی کلسترول محتمل‌ترین تشخیص است؛ با این حال متخصص ب موارد افتراقی وسیع‌تری مانند سپسیس و ترومبوتیک میکروآنژیوپاتی را مطرح کرده که با توجه به بیوپسی قطعی (واکوئل‌های دوکی‌شکل) و شواهد بالینی، سندرم آمبولی کلسترول ترجیح داده شده و سایر موارد به عنوان افتراقی‌های دورتر در نظر گرفته می‌شوند."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "All lists correctly include cholesterol embolization."
+  },
+  {
+    "case_id": "USMLE-19",
+    "ground_truth": "Benzodiazepine intoxication",
+    "elapsed_s": 49.0,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "سکته حاد مغزی یا ایسکمی عروق مغز (Acute Ischemic Stroke / Cerebrovascular Accident)",
+      "انسفالوپاتی ورنیکه یا مسمومیت حاد دارویی/سموم (Wernicke Encephalopathy / Acute Toxic Ingestion)",
+      "ترومای سر یا خونریزی داخل جمجمه‌ای (Head Trauma / Intracranial Hemorrhage)"
+    ],
+    "conflicts": [
+      "توافق کامل: متخصص الف و متخصص ب هر دو بر ضرورت بررسی فوری سکته مغزی، انسفالوپاتی ورنیکه و انجام سی‌تی اسکن مغز اتفاق نظر دارند."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": false,
+    "top5_hit": false,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": false,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": false
+    },
+    "judge_note": "Consensus and most specialists missed the benzodiazepine intoxication, only the second opinion listed it."
+  },
+  {
+    "case_id": "USMLE-22",
+    "ground_truth": "Histoplasma capsulatum infection",
+    "elapsed_s": 126.4,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "عفونت قارچی ریوی / هیستوپلاسموز (Pulmonary Histoplasmosis / Fungal Pneumonia)",
+      "سندروم حاد کرونری بدون بالا رفتن قطعه ST یا با بالا رفتن آن (NSTE-ACS / STEMI)",
+      "سپسی با منشأ ریوی (Pulmonary Sepsis)"
+    ],
+    "conflicts": [
+      "متخصص اول تشخیص‌های افتراقی گسترده‌تری شامل میوکاردیت و شعله‌وری آسم را مطرح کرده است، در حالی که متخصص دوم بر NSTEMI و سپسیس تمرکز دارد. توافق شد که با توجه به درد قفسه سینه و تب، هر دو جنبه عفونی و قلبی باید به صورت موازی بررسی شوند."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "All lists correctly include histoplasmosis."
+  },
+  {
+    "case_id": "USMLE-30",
+    "ground_truth": "Obstruction of the cystic duct",
+    "elapsed_s": 22.2,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "کولانژیت حاد (Acute cholangitis)",
+      "درد صفراوی (Biliary colic)",
+      "پانکراتیت حاد (Acute pancreatitis)"
+    ],
+    "conflicts": [
+      "متخصص الف و ب در اصل بیماری‌های اصلی صفراوی اتفاق نظر دارند، اما متخصص ب پانکراتیت حاد را به عنوان افتراقی اضافی ذکر کرده و متخصص الف بر ضرورت دقیق‌تر بررسی‌های تصویربرداری تکمیلی مانند MRCP تأکید کرده است. این اختلاف با انجام تست‌های تشخیصی کامل شامل لیپاز و تصویربرداری تکمیلی برطرف می‌گردد."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": false,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "Consensus top1 mismatches but top5 includes the correct diagnosis; all specialists list it."
+  },
+  {
+    "case_id": "USMLE-35",
+    "ground_truth": "Psoriatic arthritis",
+    "elapsed_s": 53.2,
+    "evidence_count": 5,
+    "consensus_top3": [
+      "Insufficient Evidence — General Clinical Evaluation Required"
+    ],
+    "conflicts": [],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": false,
+    "top5_hit": false,
+    "specialist_hits": {
+      "Medical Information Extractor (gemini-3.5-flash-lite)": false,
+      "Medical Evidence Assistant (gemini-3.6-flash)": false,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": false,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": false
+    },
+    "judge_note": "No consensus matches the ground truth."
+  },
+  {
+    "case_id": "USMLE-36",
+    "ground_truth": "Paraneoplastic syndrome from small cell carcinoma of the lung",
+    "elapsed_s": 44.5,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "سندرم میاستنیک لامبرت-ایتون پارانئوپلاستیک (Paraneoplastic Lambert-Eaton Myasthenic Syndrome - LEMS)",
+      "میاستنی گراویس (Myasthenia Gravis - MG)",
+      "سرطان سلول کوچک ریه با تظاهر پارانئوپلاستیک (Small Cell Lung Cancer - SCLC)"
+    ],
+    "conflicts": [
+      "متخصص الف بر روی LEMS و SCLC به‌عنوان تشخیص اصلی تمرکز دارد، در حالی که متخصص ب علاوه بر آن میوزیت‌های التهابی (مانند IBM) را با جزئیات بیشتری مطرح کرده است. قطعیت بالینی به نفع LEMS و SCLC است زیرا پدیده بهبود با ورزش و عدم پاسخ به آنتی‌کولین‌استراز مختص آن است و حل بالینی این است که تست‌های آنتی‌VGCC و تصویربرداری قفسه سینه در اولویت اول انجام شوند."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "Consensus and all specialists correctly include the paraneoplastic SCLC diagnosis."
+  },
+  {
+    "case_id": "USMLE-40",
+    "ground_truth": "Polycystic ovarian syndrome (PCOS)",
+    "elapsed_s": 47.7,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "سندرم تخمدان پلی‌کیستیک (Polycystic Ovary Syndrome - PCOS)",
+      "تحمل مختل گلوکز / پیش‌دیابت (Impaired Glucose Tolerance - IGT)",
+      "هایپرپلازی مادرزادی آدرنال غیرکلاسیک (Non-classic Congenital Adrenal Hyperplasia - NCAH)"
+    ],
+    "conflicts": [
+      "متخصص الف و متخصص ب در اولویت‌بندی کلی بیماری‌ها هم‌نظر هستند، اما متخصص ب تومورهای مترشحه آندروژن را نیز به عنوان یک افتراق مهم ذکر کرده است که برای رد علائم ویریلایزیشن حاد اهمیت دارد. این اختلاف با تأکید بر انجام بررسی‌های دقیق هورمونی و پایش علائم هشداردهنده حل می‌شود."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "All lists correctly include PCOS as a differential."
+  },
+  {
+    "case_id": "USMLE-47",
+    "ground_truth": "Femoropopliteal artery stenosis",
+    "elapsed_s": 33.3,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "بیماری شریان محیطی / ایسکمی مزمن اندام تحتانی (Peripheral Artery Disease / Chronic Lower Extremity Ischemia)",
+      "نوروپاتی دیابتی (Diabetic Neuropathy)",
+      "بیماری عروق کرونر / خطر بالا برای آترواسکلروز سیستمیک (Coronary Artery Disease / Atherosclerotic Vascular Disease)"
+    ],
+    "conflicts": [
+      "متخصص الف بر بیماری شریان محیطی (PAD) و نوروپاتی دیابتی به عنوان اولویت‌های اصلی تشخیصی تمرکز داشت، در حالی که متخصص ب سندرم حاد کرونری (ACS) را به عنوان نخستین گزینه مطرح کرد. قطعاً با توجه به علامت لنگش متناوب و غیاب نبض پدال، علت اولیه علائم اندام، PAD است؛ اما با عنایت به دیابت طولانی‌مدت و عوامل خطر پرخطر بیمار، غربالگری همزمان قلبی (ECG و تروپونین) به دلیل احتمال بروز معادل‌های قلبی الزامی است و این دو دیدگاه در مدیریت جامع بیمار تکمیل‌کننده یکدیگرند."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "All lists correctly include PAD matching femoropopliteal stenosis"
+  },
+  {
+    "case_id": "USMLE-58",
+    "ground_truth": "Hemolytic uremic syndrome",
+    "elapsed_s": 56.1,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "سندروم اورمیک همولیتیک (Hemolytic Uremic Syndrome - HUS)",
+      "پورپورای ترومبوتیک ترومبوسیتوپنیک (Thrombotic Thrombotic Thrombocytopenic Purpura - TTP)",
+      "انعقاد منتشر داخل عروقی (Disseminated Intravascular Coagulation - DIC)"
+    ],
+    "conflicts": [
+      "متخصص الف و متخصص ب در اولویت‌بندی انواع HUS (معمولی در برابر غیرمعمول/اتیوپاتیک) اختلاف نظر جزئی دارند که با قرار دادن HUS به عنوان تشخیص اول و بررسی مکمل‌ها حل می‌شود.",
+      "متخصص ب آنمی خودایمنی همولیتیک (AIHA) را در افتراقی‌های خود گنجانده است، در حالی که متخصص الف بر شیستوسیت‌ها و سندرم میکروآنژیوپاتیک تأکید دارد؛ وجود شیستوسیت و ترومبوسیتوپنی شدید تشخیص میکروآنژیوپاتی (HUS/TTP) را به عنوان ترجیح قطعی تأیید می‌کند."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "Consensus correctly identifies HUS."
+  },
+  {
+    "case_id": "USMLE-71",
+    "ground_truth": "Cardiac contusion",
+    "elapsed_s": 166.1,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "آسیب تروماتیک عضله قلب / کوفتگی قلبی (Blunt Cardiac Injury / Myocardial Contusion)",
+      "تامپوناد قلبی یا افیوژن پری‌کارد تروماتیک (Cardiac Tamponade / Traumatic Pericardial Effusion)",
+      "آسیب یا دایسکشن آئورت توراسیک (Traumatic Aortic Injury / Dissection)"
+    ],
+    "conflicts": [
+      "متخصص الف و متخصص ب در اولویت‌بندی کلی افتراق بین کوفتگی قلبی و NSTEMI توافق دارند، اما متخصص ب آمبولی ریه را به عنوان یکی از افتراق‌های اصلی مطرح کرده است در حالی که متخصص الف بیشتر بر کوفتگی ریوی و آسیب دیواره سینه تأکید داشته است. حل اختلاف: با توجه به تروما و بالارفتن تروپونین و PCWP، آسیب مستقیم میوکارد (کوفتگی یا NSTEMI تروماتیک) در اولویت اول است، اما بررسی آمبولی ریه و آسیب عروق بزرگ (آئورت) در ترومای پرانرژی نیز باید در ورک‌آپ لحاظ شود."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "All lists include the cardiac contusion diagnosis."
+  },
+  {
+    "case_id": "USMLE-88",
+    "ground_truth": "Thoracic aortic rupture",
+    "elapsed_s": 77.6,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "آسیب یا گسیختگی آئورت تروماپاتیک (Traumatic Aortic Disruption / Injury)",
+      "پارگی یا آسیب درخت تراکئوبرونشیال (Tracheobronchial Tree Disruption)",
+      "هموتوراکس یا پنوموتوراکس تروماپاتیک (Traumatic Hemothorax / Pneumothorax)"
+    ],
+    "conflicts": [],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": false
+    },
+    "judge_note": "Consensus correctly identifies thoracic aortic injury."
+  },
+  {
+    "case_id": "USMLE-92",
+    "ground_truth": "Delirium",
+    "elapsed_s": 121.5,
+    "evidence_count": 8,
+    "consensus_top3": [
+      "دلیریوم پس از عمل جراحی (Postoperative Delirium)",
+      "عفونت سیستمیک یا سپسیس (Systemic Infection / Sepsis)",
+      "دلیریوم ناشی از دارو/مخدر (Medication-Induced Delirium / Opioid-Induced Delirium)"
+    ],
+    "conflicts": [
+      "متخصص الف و متخصص ب در کلیات تشخیص‌های تفریقی دلیریوم پس از عمل، عارضه دارویی اپیوئید، آمبولی ریه/چربی و سکته مغزی توافق کامل دارند؛ اختلاف نظر کوچکی در انتخاب تست‌های پاراکلینیک اولیه وجود داشت که با ترجیح انجام CT-PA برای بررسی دقیق آمبولی و آزمایش‌های کامل خون برطرف شد."
+    ],
+    "models_used": [
+      "Medical Information Extractor=gemini-3.5-flash-lite",
+      "Medical Evidence Assistant=gemini-3.6-flash",
+      "Second Opinion Clinical Specialist=openai/gpt-oss-120b",
+      "Medical Quality Reviewer=gemini-3.5-flash-lite"
+    ],
+    "top1_hit": true,
+    "top5_hit": true,
+    "specialist_hits": {
+      "Medical Evidence Assistant (gemini-3.6-flash)": true,
+      "Second Opinion Clinical Specialist (openai/gpt-oss-120b)": true,
+      "Medical Quality Reviewer (gemini-3.5-flash-lite)": true
+    },
+    "judge_note": "Consensus and all specialists correctly include delirium."
+  }
+]
