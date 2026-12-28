@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from app.database.sqlite_fts import DEFAULT_SQLITE_DB, SQLiteFTStore
 from app.models.source import KnowledgeChunk, MedicalSource, MedicalSourceCreate, SourceSectionInput
 from app.services.governance import SourceGovernanceService
 from app.services.ingestion import IngestionService
@@ -44,6 +45,13 @@ def load_knowledge_base(
     chunks_path = input_dir / "chunks.jsonl"
     loaded_sources = 0
     loaded_chunks = 0
+
+    if DEFAULT_SQLITE_DB.is_file():
+        for src in SQLiteFTStore(DEFAULT_SQLITE_DB).load_sources():
+            if src.source_id not in {s.source_id for s in governance.list_sources()}:
+                governance._sources[src.source_id] = src
+                loaded_sources += 1
+        return loaded_sources, loaded_chunks
 
     if sources_path.exists():
         raw_sources = json.loads(sources_path.read_text(encoding="utf-8"))

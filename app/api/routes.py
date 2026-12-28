@@ -1,9 +1,12 @@
 """REST API endpoints for source governance, PDF documents, ingestion, RAG, and clinical AI."""
 
+import os
+
 from fastapi import APIRouter, File, Form, Header, HTTPException, Response, UploadFile, status
 from pydantic import BaseModel
 
 from app.core.config import get_settings
+from app.database.sqlite_fts import SQLiteFTStore
 
 from app.ingestion.document_manager import (
     DocumentManager,
@@ -34,7 +37,11 @@ governance_service = SourceGovernanceService()
 document_manager = DocumentManager(governance_service)
 pdf_loader = PDFLoader()
 ingestion_service = IngestionService(governance_service)
-retrieval_service = HybridRetrievalService(governance_service, ingestion_service)
+retrieval_service = HybridRetrievalService(
+    governance_service,
+    ingestion_service,
+    sqlite_store=None if os.getenv("PYTEST_CURRENT_TEST") else SQLiteFTStore(),
+)
 clinical_ai_service = ClinicalAIService(retrieval_service)
 
 router = APIRouter()

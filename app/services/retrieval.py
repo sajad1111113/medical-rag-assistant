@@ -3,6 +3,7 @@
 import math
 from collections import Counter
 
+from app.database.sqlite_fts import SQLiteFTStore
 from app.database.vector_store import InMemoryVectorStore, VectorRecord
 from app.embeddings.embedding_service import EmbeddingService
 from app.models.clinical import EvidenceCitation, RetrievalQuery
@@ -35,12 +36,14 @@ class HybridRetrievalService:
         embeddings: EmbeddingService | None = None,
         vector_store: InMemoryVectorStore | None = None,
         reranker: MedicalReranker | None = None,
+        sqlite_store: SQLiteFTStore | None = None,
     ) -> None:
         self._governance = governance
         self._ingestion = ingestion
         self._embeddings = embeddings or EmbeddingService()
         self._vector_store = vector_store or InMemoryVectorStore()
         self._reranker = reranker or MedicalReranker()
+        self._sqlite_store = sqlite_store
         self._indexed_ids: set[str] = set()
         self._inverted: dict[str, dict[str, int]] = {}
 
@@ -75,6 +78,25 @@ class HybridRetrievalService:
         if not query_tokens:
             return expanded, []
 
+        candidates: list[RerankCandidate] = []
+        if self._sqlite_store and self._sqlite_store.is_available():
+            allowed_srcs = {
+                s.source_id for s in self._governance.list_sources(operational_only=True)
+            }
+            fts_hits = self._sqlite_store.search_fts(
+                query_tokens=query_tokens,
+                allowed_source_ids=allowed_srcs,
+                specialties=request.specialties,
+                languages=request.languages,
+                limit=40,
+            )
+            if fts_hits:
+                max_bm25 = max(score for _, score in fts_hits) or 1.0
+                for chunk, bm25_score in fts_hits:
+                    candidates.append(
+                        RerankCandidate(chunk=chunk, rrf_score=0.03 * (bm25_score / max_bm25))
+                    )
+
         operational_chunks = [
             c for c in self._ingestion.chunks if self._is_chunk_operational(c)
         ]
@@ -85,58 +107,58 @@ class HybridRetrievalService:
             allowed_langs = set(request.languages)
             operational_chunks = [c for c in operational_chunks if c.language in allowed_langs]
 
-        if not operational_chunks:
+        if not operational_chunks and not candidates:
             return expanded, []
 
-        chunk_map = {c.chunk_id: c for c in operational_chunks}
-        allowed_source_ids = {c.source_id for c in operational_chunks}
+        if operational_chunks:
+            chunk_map = {c.chunk_id: c for c in operational_chunks}
+            allowed_source_ids = {c.source_id for c in operational_chunks}
 
-        # A. Semantic vector search
-        query_vec = self._embeddings.embed_text(combined_query)
-        semantic_hits = self._vector_store.search(
-            query_vec, allowed_source_ids=allowed_source_ids, top_k=30
-        )
-        semantic_ranked = [cid for cid, _ in semantic_hits if cid in chunk_map]
+            # A. Semantic vector search
+            query_vec = self._embeddings.embed_text(combined_query)
+            semantic_hits = self._vector_store.search(
+                query_vec, allowed_source_ids=allowed_source_ids, top_k=30
+            )
+            semantic_ranked = [cid for cid, _ in semantic_hits if cid in chunk_map]
 
-        # B. Keyword BM25-style search via incremental inverted index
-        doc_count = len(operational_chunks)
-        query_token_set = set(query_tokens)
-        kw_acc: dict[str, float] = {}
-        for token in query_token_set:
-            postings = self._inverted.get(token)
-            if not postings:
-                continue
-            op_postings = [(cid, tf) for cid, tf in postings.items() if cid in chunk_map]
-            if not op_postings:
-                continue
-            idf = math.log(1.0 + (doc_count / (1.0 + len(op_postings))))
-            for cid, tf in op_postings:
-                kw_acc[cid] = kw_acc.get(cid, 0.0) + (1.0 + math.log(tf)) * idf
+            # B. Keyword BM25-style search via incremental inverted index
+            doc_count = len(operational_chunks)
+            query_token_set = set(query_tokens)
+            kw_acc: dict[str, float] = {}
+            for token in query_token_set:
+                postings = self._inverted.get(token)
+                if not postings:
+                    continue
+                op_postings = [(cid, tf) for cid, tf in postings.items() if cid in chunk_map]
+                if not op_postings:
+                    continue
+                idf = math.log(1.0 + (doc_count / (1.0 + len(op_postings))))
+                for cid, tf in op_postings:
+                    kw_acc[cid] = kw_acc.get(cid, 0.0) + (1.0 + math.log(tf)) * idf
 
-        keyword_scored = [
-            (cid, score / math.sqrt(max(1, len(chunk_map[cid].tokens))))
-            for cid, score in kw_acc.items()
-        ]
-        keyword_scored.sort(key=lambda item: item[1], reverse=True)
-        keyword_ranked = [cid for cid, _ in keyword_scored[:30]]
+            keyword_scored = [
+                (cid, score / math.sqrt(max(1, len(chunk_map[cid].tokens))))
+                for cid, score in kw_acc.items()
+            ]
+            keyword_scored.sort(key=lambda item: item[1], reverse=True)
+            keyword_ranked = [cid for cid, _ in keyword_scored[:30]]
 
-        # C. Reciprocal Rank Fusion (RRF)
-        rrf_scores = reciprocal_rank_fusion([semantic_ranked, keyword_ranked])
-        # Filter to chunks that actually matched at least one keyword or had strong semantic overlap
-        keyword_set = set(keyword_ranked)
-        fused = [
-            (cid, score)
-            for cid, score in rrf_scores.items()
-            if cid in keyword_set or score >= (1.0 / 62.0)
-        ]
-        fused.sort(key=lambda item: item[1], reverse=True)
+            # C. Reciprocal Rank Fusion (RRF)
+            rrf_scores = reciprocal_rank_fusion([semantic_ranked, keyword_ranked])
+            keyword_set = set(keyword_ranked)
+            fused = [
+                (cid, score)
+                for cid, score in rrf_scores.items()
+                if cid in keyword_set or score >= (1.0 / 62.0)
+            ]
+            fused.sort(key=lambda item: item[1], reverse=True)
+            seen_ids = {cand.chunk.chunk_id for cand in candidates}
+            for cid, score in fused[:30]:
+                if cid not in seen_ids:
+                    candidates.append(RerankCandidate(chunk=chunk_map[cid], rrf_score=score))
 
-        # D. Medical Reranking (top 30 RRF candidates -> top_k)
-        candidates = [
-            RerankCandidate(chunk=chunk_map[cid], rrf_score=score)
-            for cid, score in fused[:30]
-        ]
-        reranked = self._reranker.rerank(expanded, candidates, top_k=request.top_k)
+        # D. Medical Reranking (top candidates -> top_k)
+        reranked = self._reranker.rerank(expanded, candidates[:40], top_k=request.top_k)
 
         citations = [
             EvidenceCitation(
